@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b30">
+<title>Weekly Planner</title>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+<script src="drawing.js" defer></script>
+</head>
+<body>
+<header class="app-header">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><div><strong>Weekly Planner</strong><small>Your week, your way.</small></div></div>
+  <div class="header-actions">
+    <span id="status" role="status" aria-live="polite">Loading…</span>
+    <button id="backup" title="Download all your weeks as a backup">Backup</button>
+    <button id="restore">Restore</button>
+    <button id="print" class="primary">Print / PDF</button>
+  </div>
+</header>
+<main>
+  <section class="week-tools" aria-label="Week controls">
+    <div class="week-nav">
+      <button id="prev" aria-label="Previous week">‹</button>
+      <div class="week-info"><strong id="week-range"></strong><small id="week-number"></small></div>
+      <button id="next" aria-label="Next week">›</button>
+      <button id="today">This week</button>
+      <label class="date-label" title="Choose a date in any week"><span>Jump to</span><input type="date" id="jump" aria-label="Jump to week"></label>
+    </div>
+    <button id="clear" class="quiet">Clear week</button>
+  </section>
+  <div id="image-tools" class="image-tools" hidden>
+    <strong id="image-label">Image</strong><button id="edit-drawing" hidden>Edit drawing</button><label>Size <input type="range" id="size" min="2" max="100" step="1" value="35"></label>
+    <label>Rotation <input type="number" id="rotation" min="0" max="360" step="1" value="0" inputmode="numeric" aria-label="Image rotation in degrees">°</label><button id="reset-rotation" title="Reset rotation to zero degrees">0°</button>
+    <button id="front">Bring to front</button><button id="delete-image" class="danger">Remove image</button><button id="deselect">Done</button>
+  </div>
+  <div id="text-tools" class="image-tools text-tools" hidden role="toolbar" aria-label="Text formatting">
+    <strong id="text-day">Text</strong>
+    <button type="button" data-format="bold" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button>
+    <button type="button" data-format="italic" aria-label="Italic" title="Italic (Ctrl+I)"><i>I</i></button>
+    <button type="button" data-format="underline" aria-label="Underline" title="Underline (Ctrl+U)"><u>U</u></button>
+    <button type="button" data-format="strikeThrough" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
+    <button type="button" data-format="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list">• List</button>
+    <button type="button" data-format="insertOrderedList" aria-label="Numbered list" title="Numbered list">1. List</button>
+    <button type="button" data-format="outdent" aria-label="Decrease indent" title="Decrease indent (Shift+Tab)">← Indent</button>
+    <button type="button" data-format="indent" aria-label="Increase indent" title="Increase indent (Tab)">Indent →</button>
+    <button type="button" id="text-done">Done</button>
+  </div>
+  <div class="planner-workspace">
+  <aside class="annotation-panel" aria-label="Annotation tools">
+    <button id="open-drawing" class="drawing-open">✎ Drawing Editor</button>
+    <h2>Annotate</h2>
+    <button id="annotate-toggle" class="primary" aria-pressed="false">Start annotating</button>
+    <div id="annotation-controls" hidden>
+      <div class="annotation-buttons" role="toolbar" aria-label="Drawing tools">
+        <button data-ink="move" aria-pressed="false">↔ Move</button>
+        <button data-ink="pen" aria-pressed="true">✎ Pen</button>
+        <button data-ink="highlighter" aria-pressed="false">▰ Highlight</button>
+        <button data-ink="line" aria-pressed="false">╱ Line</button>
+        <button data-ink="arrow" aria-pressed="false">➜ Arrow</button>
+        <button data-ink="rectangle" aria-pressed="false">□ Rectangle</button>
+        <button data-ink="circle" aria-pressed="false">○ Circle</button>
+        <button data-ink="eraser" aria-pressed="false">⌫ Eraser</button>
+      </div>
+      <div id="ink-transform-tools" class="ink-transform-tools" hidden>
+        <strong>Selected object</strong>
+        <div class="ink-rotate-row">
+          <button id="ink-wheel" class="ink-wheel" type="button" role="slider" aria-label="Rotation wheel" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" title="Drag around the wheel to rotate"><span id="ink-wheel-needle" aria-hidden="true"></span><span class="ink-wheel-center" aria-hidden="true"></span></button>
+          <label class="ink-angle-label">Rotation <span><input id="ink-angle" type="number" min="0" max="360" step="1" value="0" inputmode="numeric" aria-label="Annotation rotation in degrees">°</span></label>
+        </div>
+        <div class="ink-transform-buttons"><button id="ink-smaller" aria-label="Make annotation smaller">− Size</button><button id="ink-larger" aria-label="Make annotation larger">+ Size</button><button id="ink-zero">Reset 0°</button></div>
+        <small>Drag a corner handle to resize.</small>
+      </div>
+      <label class="ink-field">Color <input type="color" id="ink-color" value="#b01760" aria-label="Annotation color"></label>
+      <label class="ink-field">Thickness <input type="range" id="ink-width" min="1" max="18" value="4" aria-label="Annotation thickness"><output id="ink-width-value">4</output></label>
+      <div class="ink-history-buttons">
+        <button id="ink-undo" title="Undo (Ctrl+Z or Cmd+Z)" disabled>↶ Undo</button>
+        <button id="ink-redo" title="Redo (Ctrl+Y, Ctrl+Shift+Z or Cmd+Shift+Z)" disabled>↷ Redo</button>
+      </div>
+      <p class="ink-shortcuts">Ctrl+Z · Undo · Ctrl+Y / Ctrl+Shift+Z · Redo</p>
+      <button id="ink-clear" class="danger">Clear week's drawings</button>
+      <p class="annotation-hint">Draw on any box. Choose Move to select, resize, rotate or drag a drawing or shape. Select Done to edit text and images again.</p>
+    </div>
+  </aside>
+  <section class="paper" aria-label="Weekly planner">
+    <div class="paper-title">
+      <h1>WEEKLY PLANNER</h1>
+      <p>week of: <span id="paper-range"></span></p>
+    </div>
+    <div id="planner" class="planner-grid"></div>
+    <div id="sticker-layer" class="sticker-layer" aria-label="Planner images and drawings"></div>
+  </section>
+  </div>
+  <p class="help">Type in a box and select words to format them, or choose a list. Use + Image to add a sticker; tap it to move anywhere on the planner, resize or rotate. Each week is saved on this device.</p>
+</main>
+<div id="object-selection" class="object-selection" hidden aria-label="Selected object controls">
+  <span id="object-angle" class="object-angle">0°</span>
+  <button type="button" id="object-rotate" class="object-rotate" aria-label="Drag to rotate selected object" title="Drag to rotate"></button>
+  <button type="button" id="object-close" class="object-close" aria-label="Remove selected object" title="Remove selected object">×</button>
+  <button type="button" id="object-resize" class="object-resize" aria-label="Drag to resize selected object" title="Drag to resize"></button>
+</div>
+<dialog id="drawing-dialog" class="drawing-dialog" aria-labelledby="drawing-title">
+  <div class="drawing-header"><div><h2 id="drawing-title">Drawing Editor</h2><p>Create your own drawing or sticker.</p></div><button id="drawing-close" aria-label="Close drawing editor">✕</button></div>
+  <div class="drawing-layout">
+    <div class="drawing-sidebar">
+      <div class="drawing-tools" role="toolbar" aria-label="Drawing tools">
+        <button data-draw="select" aria-pressed="false">↔ Select / Move</button>
+        <button data-draw="pen" aria-pressed="true">✎ Pen</button>
+        <button data-draw="eraser" aria-pressed="false">⌫ Eraser</button>
+        <button data-draw="line" aria-pressed="false">╱ Line</button>
+        <button data-draw="arrow" aria-pressed="false">➜ Arrow</button>
+        <button data-draw="rectangle" aria-pressed="false">□ Rectangle</button>
+        <button data-draw="ellipse" aria-pressed="false">○ Ellipse</button>
+        <button data-draw="triangle" aria-pressed="false">△ Triangle</button>
+        <button data-draw="star" aria-pressed="false">☆ Star</button>
+        <button data-draw="fill" aria-pressed="false">▣ Fill bucket</button>
+      </div>
+      <div class="drawing-colors">
+        <label>Outline <input id="drawing-color" aria-label="Outline color" type="color" value="#202b40"></label>
+        <label>Fill color <input id="drawing-fill" aria-label="Fill color" type="color" value="#ffdc63"></label>
+        <label class="drawing-check"><input id="drawing-filled" type="checkbox"> Fill shapes</label>
+        <label class="drawing-width">Thickness <output id="drawing-width-label">5</output><input type="range" id="drawing-width" min="1" max="45" value="5"></label>
+      </div>
+      <div id="drawing-transform" class="drawing-transform" hidden>
+        <label>Rotation <span><input id="drawing-angle" type="number" min="0" max="360" step="1" value="0" aria-label="Drawing rotation in degrees">°</span></label>
+        <div><button id="drawing-smaller" title="Make selected shape smaller">− Size</button><button id="drawing-larger" title="Make selected shape larger">+ Size</button><button id="drawing-zero">0°</button></div>
+      </div>
+      <div class="drawing-history"><button id="drawing-undo" title="Ctrl+Z" disabled>↶ Undo</button><button id="drawing-redo" title="Ctrl+Y" disabled>↷ Redo</button></div>
+      <button id="drawing-clear">Clear canvas</button>
+    </div>
+    <div class="drawing-workspace">
+      <div class="drawing-canvas-wrap"><canvas id="drawing-canvas" width="900" height="600" aria-label="Drawing canvas"></canvas>
+        <div id="drawing-selection" class="object-selection drawing-selection" hidden aria-label="Selected drawing object">
+          <span id="drawing-object-angle" class="object-angle">0°</span>
+          <button type="button" id="drawing-object-rotate" class="object-rotate" aria-label="Drag to rotate drawing" title="Drag to rotate"></button>
+          <button type="button" id="drawing-object-close" class="object-close" aria-label="Remove selected drawing object" title="Remove selected object">×</button>
+          <button type="button" id="drawing-object-resize" class="object-resize" aria-label="Drag to resize drawing" title="Drag to resize"></button>
+        </div>
+      </div>
+      <p id="drawing-hint" role="status">Draw on the canvas. Transparent areas stay transparent in the planner.</p>
+    </div>
+  </div>
+  <div class="drawing-footer">
+    <label>Add to <select id="drawing-day" aria-label="Choose planner box"></select></label>
+    <div class="drawing-footer-actions"><button id="drawing-download">Download PNG</button><button id="drawing-insert" class="primary">Add drawing</button></div>
+  </div>
+</dialog>
+<input id="image-file" type="file" accept="image/*" multiple hidden>
+<input id="restore-file" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

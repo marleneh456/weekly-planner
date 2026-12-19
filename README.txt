@@ -1,0 +1,45 @@
+WEEKLY PLANNER
+Open index.html in Chrome, Edge or another modern browser after extracting the ZIP.
+No internet connection or installation is required.
+
+Use the arrow buttons, This week, or the date picker to navigate weeks.
+Click a day to type, or use + Text. Add images using + Image, drag/drop or paste into a text area. Tap/click a sticker to select it. Move it inside its day box, drag the corner or use the size slider to resize it, bring it in front of other images or remove it.
+The planner saves each week in browser storage. This storage is specific to the browser/device and site address, so use Backup and Restore to transfer data or avoid losing it. Print / PDF opens your browser's print menu; choose Save as PDF to export the current week. Only the visible region of overflowing notes is printed.
+For GitHub Pages, upload index.html, style.css, script.js, and the assets folder to your repository.
+
+TEXT FORMATTING AND IMAGE ROTATION
+Click/tap a text area, select the words to format, then use Bold, Italic, Underline, Strikethrough, Bulleted list or Numbered list on the toolbar. You can also choose a format before typing. Click Done to close the toolbar.
+Select an image and type a rotation angle in degrees (0 to 360); use 0° to reset. Rotation and text formatting are included in automatic saving, backups and printing. Older backups are supported.
+
+SUNDAY START AND ANNOTATIONS
+Weeks now run from Sunday through Saturday. Old Monday-start backups are migrated by calendar date; top priorities remain with the week containing the original Monday. Week numbers use Sunday-start numbering (the week containing January 1 is week 1).
+Choose Start annotating in the panel alongside the planner. Select Pen, Highlight, Line, Rectangle, Circle or Eraser, pick a color and thickness, and draw on any colored planner box using a mouse or touch. Tap an existing stroke with Eraser to remove it. Undo removes the latest annotation change; Clear week's drawings leaves text and stickers intact. Done annotating restores the normal text and image controls. Drawings save with each date and appear in print and backups.
+
+MOVING ANNOTATIONS
+Choose Start annotating, then Move. Tap or click any existing annotation, including a line, freehand mark, highlight, rectangle or circle. Drag it within its box or to a different day or Top Priorities box. The moved object keeps its shape, color and thickness. Undo returns it to its previous position or box. Choose another drawing tool to resume annotating.
+
+RESIZING AND ROTATING ANNOTATIONS
+Use Move to select a drawing. Four white corner handles appear around it: drag a handle toward or away from the center to resize proportionally, or use − Size / + Size. Drag the circular rotation wheel or enter an exact degree number in the Rotation field. Reset 0° restores the original angle. Changes are saved with the planner, and Undo restores the previous transform. To keep annotations within a box, large rotations or size changes may reposition or reduce the drawing slightly.
+
+UNDO AND REDO
+In annotation mode, use Undo or Redo in the panel. On Windows press Ctrl+Z to undo, Ctrl+Y or Ctrl+Shift+Z to redo. On Mac use Cmd+Z and Cmd+Shift+Z. Text areas retain the browser's normal text editing shortcuts. Annotation moves, cross-box moves, resizing, rotations, erasing, drawing and clearing the week's annotations can all be undone and redone. A new annotation change after undo clears the redo history. Undo/redo history is kept during the current browser session; the latest drawing state itself is saved automatically.
+
+DRAWING EDITOR
+Open Drawing Editor in the side panel or + Drawing in any planner box. Draw freehand or choose lines, arrows, rectangles, ellipses, triangles and stars. Choose outline and fill colors independently, enable Fill shapes for solid shapes, or use Fill bucket to color a connected area of the canvas. The checkerboard represents transparency. Eraser clears to transparency. Ctrl+Z and Ctrl+Y work in the editor. Add drawing inserts a cropped transparent PNG as a movable sticker in the selected box, with the existing resize and rotation controls. Select a drawing sticker and click Edit drawing to reopen its pixels and make further edits. Download PNG exports the artwork alone. The editor uses independently movable raster object layers, and exports the combined artwork as PNG.
+
+UNIFIED OBJECT CONTROLS
+Click or tap a placed image, drawing sticker or annotation to select it. A solid blue outline highlights it. Drag the gold rotation handle above it (the black label shows the angle), use the bottom-right square to resize, or click the red X to remove it. Click elsewhere or press Esc to deselect. Annotation removals support Undo. Image/drawing removal asks for confirmation. The controls appear outside the card without being cut off, and are hidden when printing.
+
+Rotation controls always show 0–360 degrees. Counterclockwise movement wraps from 0 to 359; older negative angles are converted to their equivalent positive angles.
+
+FREE IMAGE AND DRAWING PLACEMENT
+Images and drawings now share a single layer covering the entire planner, rather than being clipped inside the original box. Drag them across days, across the star wallpaper or over the title. They remain within the planner paper and save their positions by week. Dropping an item over a day anchors its position to that day for responsive layouts; dropping elsewhere uses the whole paper. Resize, rotate, remove, edit drawing and bring-to-front work on the entire paper. Old backups still open with their original placements.
+
+TEXT INDENTATION
+Place the cursor in a note or select multiple lines, then press Tab to indent and Shift+Tab to outdent. In bulleted and numbered lists these commands change the nesting level where supported by the browser. The text toolbar also has Increase and Decrease Indent buttons for mouse and touch. Indentation is saved as rich text, not spaces.
+
+ANNOTATION ARROWS
+Select Arrow in Annotate, then drag from the tail to the point where the arrowhead should appear. Arrows support the same Move, selection, resize, rotation, erasing, saving, undo and redo controls as other annotations.
+
+SELECTABLE DRAWING EDITOR OBJECTS
+Choose Select / Move inside the Drawing Editor. Select an individual shape, arrow, line or pen stroke. The blue outline, gold rotation handle (0–360 degrees), red X and lower-right resize corner work just as they do on the planner. Use the numeric rotation, size buttons, Undo and Redo for exact changes. New shapes automatically select after creation; pen strokes remain separate. Drawings added from this version preserve each editable layer when reopened using Edit drawing. Older drawings were saved as flattened PNG files and can be selected as a single composite object; individual old marks cannot be reconstructed. Filling and erasing affect pixels on the object layers; fills spanning separate strokes may become their own separate layer.
