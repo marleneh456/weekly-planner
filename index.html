@@ -105,16 +105,41 @@
   <div class="drawing-layout">
     <div class="drawing-sidebar">
       <div class="drawing-tools" role="toolbar" aria-label="Drawing tools">
-        <button data-draw="select" aria-pressed="false">↔ Select / Move</button>
         <button data-draw="pen" aria-pressed="true">✎ Pen</button>
-        <button data-draw="eraser" aria-pressed="false">⌫ Eraser</button>
-        <button data-draw="line" aria-pressed="false">╱ Line</button>
-        <button data-draw="arrow" aria-pressed="false">➜ Arrow</button>
-        <button data-draw="rectangle" aria-pressed="false">□ Rectangle</button>
-        <button data-draw="ellipse" aria-pressed="false">○ Ellipse</button>
-        <button data-draw="triangle" aria-pressed="false">△ Triangle</button>
-        <button data-draw="star" aria-pressed="false">☆ Star</button>
+        <button data-draw="select" aria-pressed="false">↔ Select / Move</button>
         <button data-draw="fill" aria-pressed="false">▣ Fill bucket</button>
+        <button data-draw="eraser" aria-pressed="false">⌫ Eraser</button>
+      </div>
+      <div class="shape-catalog">
+        <label for="drawing-shape">Shape</label>
+        <select id="drawing-shape" aria-label="Choose drawing shape">
+          <option value="">Choose shape</option>
+          <optgroup label="Lines and arrows">
+            <option value="line">Line</option>
+            <option value="arrow">Arrow</option>
+            <option value="doubleArrow">Double arrow</option>
+          </optgroup>
+          <optgroup label="Basic shapes">
+            <option value="rectangle">Rectangle</option>
+            <option value="roundedRectangle">Rounded rectangle</option>
+            <option value="square">Square</option>
+            <option value="ellipse">Oval</option>
+            <option value="circle">Circle</option>
+            <option value="triangle">Triangle</option>
+            <option value="rightTriangle">Right triangle</option>
+            <option value="diamond">Diamond</option>
+            <option value="pentagon">Pentagon</option>
+            <option value="hexagon">Hexagon</option>
+            <option value="octagon">Octagon</option>
+            <option value="parallelogram">Parallelogram</option>
+            <option value="trapezoid">Trapezoid</option>
+          </optgroup>
+          <optgroup label="Other shapes">
+            <option value="star">Star</option>
+            <option value="heart">Heart</option>
+          </optgroup>
+        </select>
+        <small>Choose a shape, then drag on the canvas.</small>
       </div>
       <div class="drawing-colors">
         <label>Outline <input id="drawing-color" aria-label="Outline color" type="color" value="#202b40"></label>

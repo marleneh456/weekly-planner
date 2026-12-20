@@ -318,3 +318,17 @@ h1{font-size:32pt}
  .drawing-transform{min-height:48px}
  .drawing-transform[hidden]{display:grid!important;visibility:hidden;pointer-events:none}
 }
+
+/* Compact grouped shape catalog, consistent with the planner's other form controls. */
+.drawing-tools button[data-draw="fill"]{grid-column:auto}
+.shape-catalog{display:grid;gap:5px;padding:9px 0;border-top:1px solid #e1e8f3}
+.shape-catalog label{font-size:.8rem;font-weight:700;color:#34435a}
+.shape-catalog select{width:100%;min-width:0;padding:9px 7px;border:1px solid #bccbe0;border-radius:8px;background:white;color:#22334b;font:inherit;font-size:.84rem}
+.shape-catalog select:focus{border-color:#4384cf;outline:2px solid #d9e9ff}
+.shape-catalog small{font-size:.7rem;color:#65748a;line-height:1.35}
+@media screen and (max-width:700px){
+ .drawing-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .shape-catalog{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px;padding:6px 0}
+ .shape-catalog small{grid-column:1/-1}
+ .shape-catalog select{font-size:16px;padding:6px}
+}

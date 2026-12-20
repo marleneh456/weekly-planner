@@ -4,6 +4,10 @@ const drawingDialog=$("drawing-dialog"),canvas=$("drawing-canvas"),ctx=canvas.ge
 const drawingW=canvas.width,drawingH=canvas.height;
 let drawTool="pen",drawUndo=[],drawRedo=[],drawDirty=false,drawTarget=null,drawGesture=null,drawLoading=false,drawObjects=[],drawSelected=-1;
 const drawHints={select:"Select an object, then drag to move it. Use the gold handle to rotate, red X to delete, or corner to resize.",pen:"Draw freehand with the outline color.",eraser:"Drag to erase pixels to transparency.",line:"Drag from the starting point to the ending point.",arrow:"Drag from the tail to the arrowhead.",rectangle:"Drag to draw a rectangle.",ellipse:"Drag to draw an ellipse.",triangle:"Drag to draw a triangle.",star:"Drag to draw a star.",fill:"Tap or click a closed region to fill it with the selected fill color."};
+const drawingShapes={
+ line:"Line",arrow:"Arrow",doubleArrow:"Double arrow",rectangle:"Rectangle",roundedRectangle:"Rounded rectangle",square:"Square",ellipse:"Oval",circle:"Circle",triangle:"Triangle",rightTriangle:"Right triangle",diamond:"Diamond",pentagon:"Pentagon",hexagon:"Hexagon",octagon:"Octagon",parallelogram:"Parallelogram",trapezoid:"Trapezoid",star:"Star",heart:"Heart"
+};
+const closedShapeKinds=new Set(Object.keys(drawingShapes).filter(k=>!["line","arrow","doubleArrow"].includes(k)));
 const drawButtons=[...drawingDialog.querySelectorAll("[data-draw]")];
 names.forEach((name,i)=>{const o=document.createElement("option");o.value=i;o.textContent=name;$("drawing-day").append(o);});
 function drawSnapshot(){return ctx.getImageData(0,0,drawingW,drawingH);}
@@ -42,8 +46,8 @@ function drawingObjectAt(p,includeInterior=true){
  for(let i=drawObjects.length-1;i>=0;i--){
   const o=drawObjects[i],[x,y]=localDrawingPoint(o,p),w=o.bitmap.width,h=o.bitmap.height;
   if(x< -8||y< -8||x>w+8||y>h+8)continue;
-  if(includeInterior&&["rectangle","ellipse","triangle","star"].includes(o.kind)&&x>=0&&x<w&&y>=0&&y<h){
-   if(o.kind!=="ellipse"||((x-w/2)/(w/2))**2+((y-h/2)/(h/2))**2<=1.1)return i;
+  if(includeInterior&&closedShapeKinds.has(o.kind)&&x>=0&&x<w&&y>=0&&y<h){
+   if(!["ellipse","circle"].includes(o.kind)||((x-w/2)/(w/2))**2+((y-h/2)/(h/2))**2<=1.1)return i;
   }
   const tol=Math.max(2,Math.ceil(8*o.bitmap.width/o.w));
   const l=Math.max(0,Math.floor(x-tol)),t=Math.max(0,Math.floor(y-tol)),r=Math.min(w,Math.ceil(x+tol+1)),b=Math.min(h,Math.ceil(y+tol+1));
@@ -71,7 +75,7 @@ function updateDrawControls(){
  $("drawing-insert").disabled=drawLoading;
  $("drawing-download").disabled=drawLoading;
  drawButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.draw===drawTool)));
- canvas.dataset.tool=drawTool;syncDrawingSelection();
+ canvas.dataset.tool=drawTool;$("drawing-shape").value=drawingShapes[drawTool]?drawTool:"";syncDrawingSelection();
 }
 function drawRemember(before){
  drawUndo.push(before);if(drawUndo.length>24)drawUndo.shift();drawRedo=[];drawDirty=true;updateDrawControls();
@@ -84,8 +88,9 @@ function drawRedoAction(){
  if(!drawRedo.length||drawGesture||drawLoading)return;
  drawUndo.push(objectSnapshot());restoreObjects(drawRedo.pop());drawDirty=true;updateDrawControls();
 }
-function setDrawTool(tool){drawTool=tool;if(tool!=="select")drawSelected=-1;$("drawing-hint").textContent=drawHints[tool];updateDrawControls();}
+function setDrawTool(tool){drawTool=tool;if(tool!=="select")drawSelected=-1;$("drawing-hint").textContent=drawHints[tool]||("Drag on the canvas to draw: "+drawingShapes[tool]+".");updateDrawControls();}
 drawButtons.forEach(b=>b.onclick=()=>setDrawTool(b.dataset.draw));
+$("drawing-shape").onchange=e=>setDrawTool(drawingShapes[e.target.value]?e.target.value:"select");
 $("drawing-width").oninput=e=>$("drawing-width-label").textContent=e.target.value;
 $("drawing-undo").onclick=drawUndoAction;
 $("drawing-redo").onclick=drawRedoAction;
@@ -106,25 +111,58 @@ function drawPathSegment(a,b,style,target=ctx){
  else{target.beginPath();target.moveTo(...a);target.lineTo(...b);target.stroke();}
  target.restore();
 }
+function constrainedShapeEnd(a,b,tool){
+ if(tool!=="square"&&tool!=="circle")return b;
+ const [x,y]=a,dx=b[0]-x,dy=b[1]-y,sx=dx<0?-1:1,sy=dy<0?-1:1;
+ const size=Math.max(0,Math.min(Math.max(Math.abs(dx),Math.abs(dy)),sx>0?drawingW-1-x:x,sy>0?drawingH-1-y:y));
+ return [x+sx*size,y+sy*size];
+}
+function drawArrowTip(target,tail,head,width,color){
+ const [x,y]=tail,[xx,yy]=head,angle=Math.atan2(yy-y,xx-x),length=Math.hypot(xx-x,yy-y),tip=Math.min(length*.45,Math.max(12,width*3.2));
+ if(length<=1)return;
+ target.fillStyle=color;target.beginPath();target.moveTo(xx,yy);
+ target.lineTo(xx-tip*Math.cos(angle-.5),yy-tip*Math.sin(angle-.5));
+ target.lineTo(xx-tip*Math.cos(angle+.5),yy-tip*Math.sin(angle+.5));target.closePath();target.fill();
+}
 function drawShape(a,b,style,target=ctx){
- const [x,y]=a,[xx,yy]=b,l=Math.min(x,xx),r=Math.max(x,xx),t=Math.min(y,yy),bottom=Math.max(y,yy),cx=(l+r)/2,cy=(t+bottom)/2;
+ b=constrainedShapeEnd(a,b,style.tool);
+ const [x,y]=a,[xx,yy]=b,l=Math.min(x,xx),r=Math.max(x,xx),t=Math.min(y,yy),bottom=Math.max(y,yy),w=r-l,h=bottom-t,cx=(l+r)/2,cy=(t+bottom)/2;
  target.save();target.strokeStyle=style.color;target.fillStyle=style.fill;target.lineWidth=style.width;target.lineCap="round";target.lineJoin="round";target.beginPath();
+ function polygon(points){points.forEach(([px,py],i)=>i===0?target.moveTo(px,py):target.lineTo(px,py));target.closePath();}
+ function regularPolygon(n){polygon(Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i*Math.PI*2/n;return [cx+Math.cos(a)*w/2,cy+Math.sin(a)*h/2];}));}
  switch(style.tool){
-  case "line":case "arrow":
+  case "line":case "arrow":case "doubleArrow":
    target.moveTo(x,y);target.lineTo(xx,yy);target.stroke();
-   if(style.tool==="arrow"){
-    const angle=Math.atan2(yy-y,xx-x),length=Math.hypot(xx-x,yy-y),tip=Math.min(length*.55,Math.max(12,style.width*3.2));
-    if(length>1){target.fillStyle=style.color;target.beginPath();target.moveTo(xx,yy);target.lineTo(xx-tip*Math.cos(angle-.5),yy-tip*Math.sin(angle-.5));target.lineTo(xx-tip*Math.cos(angle+.5),yy-tip*Math.sin(angle+.5));target.closePath();target.fill();}
-   }
+   if(style.tool!=="line")drawArrowTip(target,a,b,style.width,style.color);
+   if(style.tool==="doubleArrow")drawArrowTip(target,b,a,style.width,style.color);
    target.restore();return;
-  case "rectangle":target.rect(l,t,r-l,bottom-t);break;
-  case "ellipse":target.ellipse(cx,cy,Math.max(.1,(r-l)/2),Math.max(.1,(bottom-t)/2),0,0,Math.PI*2);break;
-  case "triangle":target.moveTo(cx,t);target.lineTo(r,bottom);target.lineTo(l,bottom);target.closePath();break;
+  case "rectangle":case "square":target.rect(l,t,w,h);break;
+  case "roundedRectangle":{
+   const radius=Math.min(w,h)*.18;
+   target.moveTo(l+radius,t);target.lineTo(r-radius,t);target.quadraticCurveTo(r,t,r,t+radius);
+   target.lineTo(r,bottom-radius);target.quadraticCurveTo(r,bottom,r-radius,bottom);
+   target.lineTo(l+radius,bottom);target.quadraticCurveTo(l,bottom,l,bottom-radius);
+   target.lineTo(l,t+radius);target.quadraticCurveTo(l,t,l+radius,t);target.closePath();break;
+  }
+  case "ellipse":case "circle":target.ellipse(cx,cy,Math.max(.1,w/2),Math.max(.1,h/2),0,0,Math.PI*2);break;
+  case "triangle":polygon([[cx,t],[r,bottom],[l,bottom]]);break;
+  case "rightTriangle":polygon([[l,t],[r,bottom],[l,bottom]]);break;
+  case "diamond":polygon([[cx,t],[r,cy],[cx,bottom],[l,cy]]);break;
+  case "pentagon":regularPolygon(5);break;
+  case "hexagon":regularPolygon(6);break;
+  case "octagon":regularPolygon(8);break;
+  case "parallelogram":polygon([[l+w*.23,t],[r,t],[r-w*.23,bottom],[l,bottom]]);break;
+  case "trapezoid":polygon([[l+w*.2,t],[r-w*.2,t],[r,bottom],[l,bottom]]);break;
   case "star":
-   for(let i=0;i<10;i++){
-    const angle=-Math.PI/2+i*Math.PI/5,scale=i%2?.45:1,px=cx+Math.cos(angle)*(r-l)/2*scale,py=cy+Math.sin(angle)*(bottom-t)/2*scale;
-    if(i===0)target.moveTo(px,py);else target.lineTo(px,py);
-   }target.closePath();break;
+   polygon(Array.from({length:10},(_,i)=>{const angle=-Math.PI/2+i*Math.PI/5,scale=i%2?.45:1;return [cx+Math.cos(angle)*w/2*scale,cy+Math.sin(angle)*h/2*scale];}));break;
+  case "heart":
+   target.moveTo(cx,bottom);
+   target.bezierCurveTo(l+w*.15,t+h*.74,l,t+h*.46,l+w*.05,t+h*.22);
+   target.bezierCurveTo(l+w*.15,t-h*.08,l+w*.43,t,l+w*.5,t+h*.24);
+   target.bezierCurveTo(l+w*.57,t,l+w*.85,t-h*.08,r-w*.05,t+h*.22);
+   target.bezierCurveTo(r,t+h*.46,r-w*.15,t+h*.74,cx,bottom);
+   target.closePath();break;
+  default:target.restore();return;
  }
  if(style.filled)target.fill();target.stroke();target.restore();
 }

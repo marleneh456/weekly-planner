@@ -43,3 +43,6 @@ Select Arrow in Annotate, then drag from the tail to the point where the arrowhe
 
 SELECTABLE DRAWING EDITOR OBJECTS
 Choose Select / Move inside the Drawing Editor. Select an individual shape, arrow, line or pen stroke. The blue outline, gold rotation handle (0–360 degrees), red X and lower-right resize corner work just as they do on the planner. Use the numeric rotation, size buttons, Undo and Redo for exact changes. New shapes automatically select after creation; pen strokes remain separate. Drawings added from this version preserve each editable layer when reopened using Edit drawing. Older drawings were saved as flattened PNG files and can be selected as a single composite object; individual old marks cannot be reconstructed. Filling and erasing affect pixels on the object layers; fills spanning separate strokes may become their own separate layer.
+
+ORGANIZED SHAPE CATALOG
+The Drawing Editor now has a grouped Shape dropdown: Lines and arrows (Line, Arrow, Double arrow), Basic shapes (Rectangle, Rounded rectangle, Square, Oval, Circle, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Octagon, Parallelogram, Trapezoid), and Other shapes (Star, Heart). Square and Circle preserve equal dimensions while drawing. Every shape becomes its own selectable layer and keeps all existing move, rotation, size, undo, redo and fill features.
