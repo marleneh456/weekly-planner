@@ -1,0 +1,23 @@
+#ds-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border:1px solid #ccd4de;border-radius:12px;background:#fff;color:#243449;box-shadow:0 10px 48px #0004;font:14px/1.45 system-ui,sans-serif;text-align:left;z-index:10000}#ds-dialog::backdrop{background:#18223766}#ds-dialog *{box-sizing:border-box}#ds-dialog [hidden]{display:none!important}#ds-dialog .ds-head{display:flex;justify-content:space-between;align-items:center;gap:10px}#ds-dialog h2{font-size:18px;margin:0}#ds-dialog p{margin:9px 0;overflow-wrap:anywhere}#ds-dialog label{display:block;margin:8px 0;font-weight:600}#ds-dialog label input:not([type=checkbox]){display:block;width:100%;margin-top:4px;padding:9px;border:1px solid #b9c5d0;border-radius:5px;font:16px system-ui;color:#202c38;background:white}#ds-dialog button{border:1px solid #b9c5d0;background:var(--ds-button,#edf3f8);color:var(--ds-ink,#203b53);border-radius:5px;padding:9px 10px;font:600 14px system-ui;cursor:pointer;white-space:normal;min-height:40px;width:auto;height:auto;margin:0;opacity:1}#ds-dialog button:disabled{opacity:.5;cursor:default}#ds-dialog #ds-close{font-size:20px;min-width:40px}#ds-dialog .ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#ds-dialog .ds-check{display:flex;gap:8px;align-items:center}#ds-conflict{border:1px solid #cda362;background:#fff8eb;padding:8px;border-radius:6px}#ds-status{padding:8px;background:#f1f5f8;border-radius:5px}#ds-dialog small{display:block;color:#546274}#ds-dialog #ds-last{font-size:12px;color:#546274}
+
+#storage-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border:1px solid #ccd4de;border-radius:12px;background:#fff;color:#243449;box-shadow:0 10px 48px #0004;font:14px/1.45 system-ui,sans-serif;text-align:left;z-index:10000}#storage-dialog::backdrop{background:#18223766}#storage-dialog *{box-sizing:border-box}#storage-dialog [hidden]{display:none!important}#storage-dialog .ds-head{display:flex;justify-content:space-between;align-items:center;gap:10px}#storage-dialog h2{font-size:18px;margin:0}#storage-dialog p{margin:9px 0;overflow-wrap:anywhere}#storage-dialog label{display:block;margin:8px 0;font-weight:600}#storage-dialog label input:not([type=checkbox]){display:block;width:100%;margin-top:4px;padding:9px;border:1px solid #b9c5d0;border-radius:5px;font:16px system-ui;color:#202c38;background:white}#storage-dialog button{border:1px solid #b9c5d0;background:var(--ds-button,#edf3f8);color:var(--ds-ink,#203b53);border-radius:5px;padding:9px 10px;font:600 14px system-ui;cursor:pointer;white-space:normal;min-height:40px;width:auto;height:auto;margin:0;opacity:1}#storage-dialog button:disabled{opacity:.5;cursor:default}#storage-dialog #sm-close{font-size:20px;min-width:40px}#storage-dialog .ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#storage-dialog .ds-check{display:flex;gap:8px;align-items:center}#ds-conflict{border:1px solid #cda362;background:#fff8eb;padding:8px;border-radius:6px}#sm-status{padding:8px;background:#f1f5f8;border-radius:5px}#storage-dialog small{display:block;color:#546274}#storage-dialog #sm-last{font-size:12px;color:#546274}
+
+#storage-dialog progress{width:100%;accent-color:#287da1;margin:8px 0}
+
+.app-name .offline[data-sync-state="synced"]{background:#d8eddf;color:#245c3c}
+.app-name .offline[data-sync-state="syncing"]{background:#dceafb;color:#264b78}
+.app-name .offline[data-sync-state="conflict"]{background:#fff0d6;color:#7d4c13}
+
+#ds-dialog progress{display:block;width:100%;height:12px;accent-color:#287da1;margin:8px 0}
+#ds-dialog .ds-direction button{background:#e4edf8;color:#183a64}
+
+/* Keep the new buttons compact and the week layout untouched. */
+.header-actions .ds-open,.header-actions #storage-manager{background:#e4edf8;color:#183a64;border-color:#b6cbe5}
+@media screen and (max-width:690px){
+ .header-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .header-actions #status{grid-column:1/-1;max-width:none}
+ .header-actions .ds-open,.header-actions #storage-manager,.header-actions #backup{grid-column:span 2}
+ .header-actions #restore,.header-actions #print{grid-column:span 3}
+ .header-actions button{white-space:normal;min-width:0;font-size:.72rem;padding:6px 3px}
+}
+@media print{#ds-dialog,#storage-dialog{display:none!important}}

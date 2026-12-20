@@ -49,3 +49,6 @@ The Drawing Editor now has a grouped Shape dropdown: Lines and arrows (Line, Arr
 
 PHONE LAYOUT
 The phone uses the same Sunday-first, two-column planner grid as the laptop, with the title and weekly date in their own boxes. On portrait phones, Previous / date range / Next share one row and This week / Jump to / Clear week share the next row so navigation remains readable. The drawing and annotation shortcuts sit in one compact bar above the planner; the active annotation controls are scrollable. Desktop and print styles are unchanged. Existing saved weeks use the same storage format.
+
+DEVICE SYNCHRONIZATION AND STORAGE MANAGER
+See SYNC-SETUP.md for step-by-step instructions: keep your existing GitHub Pages website public and create a separate private weekly-planner-data repository, generate a fine-grained token with Contents read/write only, and connect both devices. The new scripts device-sync.js, planner-sync-adapter.js, planner-restore-worker.js and device-sync.css must be deployed alongside the previous files. The existing IndexedDB storage format and backup format remain compatible.

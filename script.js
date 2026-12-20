@@ -4,6 +4,7 @@ const names=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturd
 const colors=["#ffdf5b","#9fcddd","#e2a5ef","#a6a6a6","#b99cf0","#bceba7","#84d752","#376a9f"];
 const STORAGE="weekly-planner-star-v1";
 let activeNote=null, noteRange=null;
+let syncApplying=false, saveError=null, plannerRevision=0, imageImports=0;
 let app={weekStart:0,weeks:{}}, db=null, active="", currentSelection=null, uploadTarget=null, saveTimer=null, pending=Promise.resolve(), loadFinished=false;
 const pad=n=>String(n).padStart(2,"0");
 function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
@@ -38,11 +39,13 @@ function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(S
 function readDB(){return new Promise((resolve,reject)=>{const t=db.transaction("data").objectStore("data").get("planner");t.onsuccess=()=>resolve(t.result);t.onerror=()=>reject(t.error);});}
 function writeDB(value){return new Promise((resolve,reject)=>{const t=db.transaction("data","readwrite");t.objectStore("data").put(value,"planner");t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}
 function saveNow(){
- clearTimeout(saveTimer);if(!loadFinished)return;
+ clearTimeout(saveTimer);saveTimer=null;if(!loadFinished||syncApplying)return pending;
+ plannerRevision++;
  const snapshot=JSON.parse(JSON.stringify(app));status("Saving…");
- pending=pending.catch(()=>{}).then(async()=>{try{if(db)await writeDB(snapshot);else localStorage.setItem(STORAGE,JSON.stringify(snapshot));status("✓ Saved on this device");}catch(e){status("Not saved — use Backup");console.error(e);}});
+ pending=pending.catch(()=>{}).then(async()=>{try{if(db)await writeDB(snapshot);else localStorage.setItem(STORAGE,JSON.stringify(snapshot));saveError=null;status("✓ Saved on this device");}catch(e){saveError=e;status("Not saved — use Backup");console.error(e);}});
+ return pending;
 }
-function scheduleSave(){status("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,180);}
+function scheduleSave(){plannerRevision++;status("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,180);}
 function setWeek(date){saveNow();active=key(sunday(date));currentSelection=null;render();}
 // Only allow basic formatting used by this planner. Never insert untrusted backup HTML directly.
 function safeNoteHTML(html){
@@ -264,6 +267,7 @@ function removeSelected(){
 function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
 function imageDimensions(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=reject;img.src=src;});}
 async function addFiles(files,targetWeek,day){
+ imageImports++;try{
  const data=(app.weeks[targetWeek]||(app.weeks[targetWeek]=blank()))[day];let last=null;
  for(const file of files){
   if(!file.type.startsWith("image/")){status("Please choose an image file.");continue;}
@@ -277,6 +281,7 @@ async function addFiles(files,targetWeek,day){
   }catch(e){alert("Could not open "+file.name);}
  }
  if(last){if(active===targetWeek){currentSelection={day,id:last.id};render();}saveNow();}
+ }finally{imageImports--;}
 }
 const inkKinds=["pen","highlighter","line","arrow","rectangle","circle"];
 function validInk(ink){
@@ -743,12 +748,12 @@ $("deselect").onclick=()=>selectImage(null);
 $("print").onclick=()=>{selectImage(null);window.print();};
 $("backup").onclick=()=>{const blob=new Blob([JSON.stringify(app)],{type:"application/json"}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="weekly-planner-backup-"+key(new Date())+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $("restore").onclick=()=>$("restore-file").click();
-$("restore-file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const obj=JSON.parse(await f.text());if(!validBackup(obj))throw Error("Invalid");if(confirm("Restore this backup? This replaces all planner weeks on this device.")){app=migrateWeeks(obj);inkHistory={};inkRedoHistory={};currentSelection=null;render();saveNow();}}catch(err){alert("This file is not a valid weekly planner backup.");}};
+$("restore-file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)window.restorePlannerBackup(f);};
 document.addEventListener("paste",e=>{if(!e.target.closest?.(".note"))return;const files=[...e.clipboardData.files].filter(f=>f.type.startsWith("image/"));if(files.length){e.preventDefault();addFiles(files,active,Number(e.target.closest(".day-content").dataset.day));}else{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveNow();});
 window.addEventListener("pagehide",saveNow);
 window.addEventListener("resize",()=>requestAnimationFrame(()=>{paintWeekInk();layoutStickers();}));
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>requestAnimationFrame(layoutStickers)).observe($("sticker-layer"));
 window.addEventListener("beforeprint",()=>{paintWeekInk();layoutStickers();});
-(async()=>{try{db=await openDB();const old=await readDB();if(validBackup(old))app=migrateWeeks(old);else{const local=localStorage.getItem(STORAGE);if(local&&validBackup(JSON.parse(local)))app=migrateWeeks(JSON.parse(local));}}catch(e){db=null;try{const old=JSON.parse(localStorage.getItem(STORAGE));if(validBackup(old))app=migrateWeeks(old);}catch(_){}}
- active=key(sunday(new Date()));loadFinished=true;render();saveNow();})();
+const plannerReady=(async()=>{try{db=await openDB();const old=await readDB();if(validBackup(old))app=migrateWeeks(old);else{const local=localStorage.getItem(STORAGE);if(local&&validBackup(JSON.parse(local)))app=migrateWeeks(JSON.parse(local));}}catch(e){db=null;try{const old=JSON.parse(localStorage.getItem(STORAGE));if(validBackup(old))app=migrateWeeks(old);}catch(_){}}
+ active=key(sunday(new Date()));loadFinished=true;render();await saveNow();})();
