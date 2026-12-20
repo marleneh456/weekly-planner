@@ -57,7 +57,7 @@ window.syncAdapter={
   return toEntries(migrateWeeks(value));
  },
  toBackup:fromEntries,
- interacting(){return syncApplying||imageImports>0||composing||Date.now()-lastEdit<3000||!!get('drawing-dialog').open;},
+ interacting(){return !!window.plannerClipboard?.selecting||syncApplying||imageImports>0||composing||Date.now()-lastEdit<3000||!!get('drawing-dialog').open;},
  async apply(data,expected){
   const next=normalizeStoredAngles(copy(fromEntries(data)));
   if(imageImports||composing||get('drawing-dialog').open)throw Error('Finish the current edit first.');

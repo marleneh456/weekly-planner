@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="device-sync.css">
 <script src="script.js" defer></script>
 <script src="drawing.js" defer></script>
+<script src="clipboard.js" defer></script>
 <script src="planner-sync-adapter.js" defer></script>
 <script src="device-sync.js" defer></script>
 </head>
@@ -34,6 +35,17 @@
       <label class="date-label" title="Choose a date in any week"><span>Jump to</span><input type="date" id="jump" aria-label="Jump to week"></label>
     </div>
     <button id="clear" class="quiet">Clear week</button>
+  </section>
+  <section class="clipboard-tools" aria-label="Clipboard tools">
+    <div class="clipboard-actions">
+      <button id="clip-select" type="button" aria-pressed="false">Select items</button>
+      <button id="clip-all" type="button" hidden>Select all</button>
+      <button id="clip-clear" type="button" hidden>Clear selection</button>
+      <button id="clip-copy" type="button" title="Copy (Ctrl+C / Cmd+C)">Copy</button>
+      <button id="clip-paste" type="button" title="Paste (Ctrl+V / Cmd+V)">Paste</button>
+      <label class="clipboard-destination">Paste to <select id="clip-day" aria-label="Paste destination"><option value="original">Original days</option></select></label>
+    </div>
+    <p id="clip-status" aria-live="polite">Select items to copy text, images, drawings and annotations together.</p>
   </section>
   <div id="image-tools" class="image-tools" hidden>
     <strong id="image-label">Image</strong><button id="edit-drawing" hidden>Edit drawing</button><label>Size <input type="range" id="size" min="2" max="100" step="1" value="35"></label>

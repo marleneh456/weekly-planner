@@ -51,23 +51,46 @@ function setWeek(date){saveNow();active=key(sunday(date));currentSelection=null;
 function safeNoteHTML(html){
  const template=document.createElement("template");template.innerHTML=html;
  const output=document.createElement("div");
- const allowed=new Set(["B","STRONG","I","EM","S","STRIKE","DEL","UL","OL","LI","DIV","P","BR","SPAN","U","BLOCKQUOTE"]);
+ const allowed=new Set(["B","STRONG","I","EM","S","STRIKE","DEL","UL","OL","LI","DIV","P","BR","SPAN","U","BLOCKQUOTE","FONT","MARK","SUB","SUP"]);
  function appendSafe(node,parent){
   if(node.nodeType===3){parent.append(document.createTextNode(node.textContent));return;}
   if(node.nodeType!==1||["SCRIPT","STYLE","IFRAME","OBJECT","EMBED","SVG","MATH","TEMPLATE"].includes(node.tagName))return;
   if(!allowed.has(node.tagName)){for(const child of node.childNodes)appendSafe(child,parent);return;}
-  const el=document.createElement(node.tagName.toLowerCase());
+  const el=document.createElement(node.tagName==="FONT"?"span":node.tagName.toLowerCase());
   if(node.style){
    const weight=node.style.fontWeight, italic=node.style.fontStyle, deco=node.style.textDecorationLine||node.style.textDecoration;
    if(weight==="bold"||weight==="normal"||/^[1-9]00$/.test(weight))el.style.fontWeight=weight;
    if(italic==="italic"||italic==="normal")el.style.fontStyle=italic;
    if(/^(none|line-through|underline|underline line-through|line-through underline)$/.test(deco))el.style.textDecorationLine=deco;
+   // Preserve safe rich-text styles on clipboard imports and subsequent saves.
+   const color=node.style.color||node.getAttribute("color")||"";
+   const background=node.style.backgroundColor;
+   const safeColor=v=>v&&!/url\s*\(|var\s*\(|[;{}]/i.test(v)&&CSS.supports("color",v);
+   if(safeColor(color))el.style.color=color;
+   if(safeColor(background))el.style.backgroundColor=background;
+   const family=node.style.fontFamily||node.getAttribute("face")||"";
+   if(family.length<=180&&/^[\w\s,.'"\-]+$/.test(family))el.style.fontFamily=family;
+   let size=node.style.fontSize;
+   if(!size&&node.tagName==="FONT"){const n=Number(node.getAttribute("size"));if(n>=1&&n<=7)size=["","10px","13px","16px","18px","24px","32px","48px"][n];}
+   if(/^(?:\d+(?:\.\d+)?)(?:px|pt|em|rem|%)$/.test(size)&&parseFloat(size)>0&&parseFloat(size)<=(size.endsWith("%")?500:/(?:em|rem)$/.test(size)?6:120))el.style.fontSize=size;
+   else if(/^(?:xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)$/.test(size))el.style.fontSize=size;
+   if(/^(?:left|right|center|justify|start|end)$/.test(node.style.textAlign))el.style.textAlign=node.style.textAlign;
+   const listStyle=node.style.listStyleType;
+   if(/^(?:disc|circle|square|decimal|decimal-leading-zero|lower-alpha|upper-alpha|lower-roman|upper-roman|none)$/.test(listStyle))el.style.listStyleType=listStyle;
+   if(/^(?:pre|pre-wrap|break-spaces|normal)$/.test(node.style.whiteSpace))el.style.whiteSpace=node.style.whiteSpace;
+   // Preserve the bounded text placement offsets used when copying a
+   // highlighted passage to a previously empty day box.
+   for(const [property,max] of [["paddingTop",800],["paddingLeft",400]]){
+    const value=node.style[property];
+    if(/^\d+(?:\.\d+)?px$/.test(value)&&parseFloat(value)<=max)el.style[property]=value;
+   }
    // Browser indent commands may use blockquote elements or inline left margins.
    // Keep only safe, bounded indentation values in saved notes.
    const margin=node.style.marginLeft||node.style.marginInlineStart;
    if(node.tagName!=="BLOCKQUOTE"&&/^(?:\d+(?:\.\d+)?)(?:px|em|rem|pt)$/.test(margin)&&parseFloat(margin)<=400)el.style.marginLeft=margin;
   }
   if(node.tagName==="OL"&&/^\d+$/.test(node.getAttribute("start")||""))el.setAttribute("start",node.getAttribute("start"));
+  if(node.tagName==="LI"&&/^\d+$/.test(node.getAttribute("value")||""))el.setAttribute("value",node.getAttribute("value"));
   for(const child of node.childNodes)appendSafe(child,el);
   parent.append(el);
  }
@@ -124,6 +147,7 @@ function handleNoteTab(e,note){
  formatNote(e.shiftKey?"outdent":"indent");
 }
 function render(){
+ window.plannerClipboard?.beforeRender();
  selectNote(null);inkSelected=null;
  const start=parseDate(active), end=addDays(start,6);
  $("week-range").textContent=start.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" – "+end.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
@@ -155,6 +179,7 @@ function render(){
  for(const {img,day} of pictures){const el=makeSticker(img,day);layer.append(el);position(el,img);}
  updateSelection();updateInkControls();
  requestAnimationFrame(()=>{paintWeekInk();layoutStickers();});
+ window.plannerClipboard?.afterRender();
 }
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 // The sticker layer covers the entire paper. Legacy images retain their original
@@ -212,10 +237,10 @@ function layoutStickers(){
 function makeSticker(img,day){
  const el=document.createElement("div");el.className="sticker";el.dataset.id=img.id;el.dataset.day=day;el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","Select "+(img.drawing?"drawing":"image"));
  const pic=document.createElement("img");pic.src=img.src;pic.alt=img.name||"Sticker";pic.draggable=false;el.append(pic);
- el.addEventListener("focus",()=>selectImage({day,id:img.id}));
+ el.addEventListener("focus",()=>{if(!window.plannerClipboard?.selecting)selectImage({day,id:img.id});});
  el.addEventListener("keydown",e=>{if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();selectImage({day,id:img.id});removeSelected();}else if(e.key==="Enter"){selectImage({day,id:img.id});}});
  el.addEventListener("pointerdown",e=>{
-  if(e.button!==0)return;e.preventDefault();e.stopPropagation();selectImage({day,id:img.id});
+  if(e.button!==0)return;e.preventDefault();e.stopPropagation();el.focus({preventScroll:true});selectImage({day,id:img.id});
   const frame=paperFrame(),box=imageGeometry(img,day,frame),original=img.placement?{...img.placement}:null;
   const offsetX=e.clientX-frame.left-box.x,offsetY=e.clientY-frame.top-box.y;
   let started=false,lastX=e.clientX,lastY=e.clientY,scrollFrame=0;
@@ -377,6 +402,7 @@ function paintInk(svg,data){
   hit.setAttribute("class","ink-hit-area");hit.setAttribute("stroke","transparent");hit.setAttribute("stroke-width",Math.max(18,s.width+8));hit.setAttribute("opacity",1);
   return [hit,visible];
  }));
+ window.plannerClipboard?.decorateInk(svg,data);
  queueObjectOverlay();
 }
 function paintWeekInk(){document.querySelectorAll(".ink-layer").forEach(svg=>paintInk(svg,week()[Number(svg.dataset.day)]));}
@@ -709,7 +735,7 @@ $("object-close").onclick=e=>{
 };
 function deselectObject(){if(currentSelection)selectImage(null);if(inkSelected){inkSelected=null;objectOverlayPreview=null;paintWeekInk();updateInkControls();}queueObjectOverlay();}
 document.addEventListener("pointerdown",e=>{
- if(e.target?.closest?.(".object-selection,.sticker,.ink-layer,.image-tools,.annotation-panel,dialog"))return;
+ if(e.target?.closest?.(".object-selection,.sticker,.ink-layer,.image-tools,.annotation-panel,.clipboard-tools,dialog"))return;
  deselectObject();
 });
 document.addEventListener("keydown",e=>{
@@ -749,7 +775,7 @@ $("print").onclick=()=>{selectImage(null);window.print();};
 $("backup").onclick=()=>{const blob=new Blob([JSON.stringify(app)],{type:"application/json"}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="weekly-planner-backup-"+key(new Date())+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $("restore").onclick=()=>$("restore-file").click();
 $("restore-file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)window.restorePlannerBackup(f);};
-document.addEventListener("paste",e=>{if(!e.target.closest?.(".note"))return;const files=[...e.clipboardData.files].filter(f=>f.type.startsWith("image/"));if(files.length){e.preventDefault();addFiles(files,active,Number(e.target.closest(".day-content").dataset.day));}else{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"));}});
+
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveNow();});
 window.addEventListener("pagehide",saveNow);
 window.addEventListener("resize",()=>requestAnimationFrame(()=>{paintWeekInk();layoutStickers();}));

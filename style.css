@@ -401,3 +401,31 @@ h1{font-size:32pt}
  .day-card{padding:11px 10px 9px}
  .card-footer button{padding:5px 6px;min-height:29px}
 }
+
+/* Clipboard toolbar and non-destructive multi-selection. */
+.clipboard-tools{background:#fff;border:1px solid #dbe1ed;border-radius:13px;padding:10px 12px;margin:0 0 14px 200px;min-width:0}
+.clipboard-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.clipboard-actions button{min-height:36px}
+.clipboard-actions button[aria-pressed="true"]{background:#dbeaff;border-color:#3677c4;color:#173c70}
+.clipboard-destination{display:flex;flex-wrap:wrap;align-items:center;gap:5px;color:#34435a;font-size:.8rem}
+.clipboard-destination select{max-width:100%;border:1px solid #cdd5e2;border-radius:7px;padding:7px;color:#24334b;background:#fff;font:inherit}
+#clip-status{font-size:.77rem;line-height:1.4;margin:6px 0 0;color:#53647c;overflow-wrap:anywhere}
+body.clip-selecting .clipboard-tools{position:sticky;top:5px;z-index:30;box-shadow:0 3px 12px #17294524}
+body.clip-selecting .annotation-panel{position:static}
+body.clip-selecting .note{cursor:pointer;user-select:none;-webkit-user-select:none}
+body.clip-selecting .note.clip-picked{outline:3px solid #1769ce;outline-offset:-3px;background:#ffffff44}
+body.clip-selecting .sticker.clip-picked{outline:3px solid #1769ce;outline-offset:3px}
+body.clip-selecting .sticker,body.clip-selecting .ink-layer>[data-ink-index]{cursor:pointer}
+body.clip-selecting .sticker{touch-action:pan-y}
+body.clip-selecting .ink-layer{pointer-events:none}
+body.clip-selecting .ink-layer>[data-ink-index]{pointer-events:visibleStroke}
+body.clip-selecting .ink-layer>.ink-hit-area{pointer-events:stroke}
+body.clip-selecting .ink-layer>[data-ink-kind=rectangle],body.clip-selecting .ink-layer>[data-ink-kind=circle]{pointer-events:all}
+.clip-ink-outline{pointer-events:none!important}
+.clip-day-select{display:none!important}
+body.clip-selecting .clip-day-select{display:inline-block!important;background:#fff;color:#24334b;border-color:#1769ce}
+body.clip-selecting .clip-day-select[aria-pressed="true"]{background:#1769ce;color:#fff}
+body.clip-selecting .card-footer button:not(.clip-day-select){display:none}
+@media(max-width:900px){.clipboard-tools{margin-left:0}}
+@media(max-width:690px){.clipboard-tools{padding:8px;position:relative}.clipboard-actions{gap:5px}.clipboard-actions button{padding:7px 9px;min-height:40px;white-space:normal}.clipboard-destination select{font-size:16px;max-width:180px}.clipboard-destination{max-width:100%}}
+@media print{.clipboard-tools,.clip-day-select,.clip-ink-outline{display:none!important}.clip-picked{outline:none!important;background:transparent!important}}
