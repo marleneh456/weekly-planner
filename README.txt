@@ -46,3 +46,6 @@ Choose Select / Move inside the Drawing Editor. Select an individual shape, arro
 
 ORGANIZED SHAPE CATALOG
 The Drawing Editor now has a grouped Shape dropdown: Lines and arrows (Line, Arrow, Double arrow), Basic shapes (Rectangle, Rounded rectangle, Square, Oval, Circle, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Octagon, Parallelogram, Trapezoid), and Other shapes (Star, Heart). Square and Circle preserve equal dimensions while drawing. Every shape becomes its own selectable layer and keeps all existing move, rotation, size, undo, redo and fill features.
+
+PHONE LAYOUT
+The phone uses the same Sunday-first, two-column planner grid as the laptop, with the title and weekly date in their own boxes. On portrait phones, Previous / date range / Next share one row and This week / Jump to / Clear week share the next row so navigation remains readable. The drawing and annotation shortcuts sit in one compact bar above the planner; the active annotation controls are scrollable. Desktop and print styles are unchanged. Existing saved weeks use the same storage format.

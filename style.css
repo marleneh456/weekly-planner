@@ -332,3 +332,72 @@ h1{font-size:32pt}
  .shape-catalog small{grid-column:1/-1}
  .shape-catalog select{font-size:16px;padding:6px}
 }
+
+/* Phone layout: retain the desktop's Sunday-first, two-column planner.
+   The week navigation uses two deliberate rows rather than flex-wrap. */
+@media screen and (max-width:690px){
+ .app-header{padding:9px 10px;gap:7px}
+ .brand{gap:8px}
+ .brand-icon{width:32px;height:32px;font-size:23px;border-radius:9px}
+ .brand strong{font-size:1rem}
+ .brand small{font-size:.68rem;margin-top:2px}
+ .header-actions{display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:5px;width:100%}
+ .header-actions #status{font-size:.64rem;flex:1 1 0;min-width:0;max-width:none;margin:0;line-height:1.25}
+ .header-actions button{padding:7px 7px;font-size:.72rem;min-height:34px}
+
+ main{padding:9px 7px 20px}
+ .week-tools{
+   display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+   align-items:center;column-gap:6px;row-gap:7px;
+   margin:0 0 9px;padding:8px;border-radius:12px
+ }
+ .week-nav{display:contents}
+ #prev{grid-row:1;grid-column:1;justify-self:start}
+ #next{grid-row:1;grid-column:3;justify-self:end}
+ #prev,#next{width:38px;min-height:37px;padding:3px;font-size:1.4rem}
+ .week-info{grid-row:1;grid-column:2;min-width:0;text-align:center}
+ .week-info strong{font-size:clamp(.78rem,3.65vw,.98rem);line-height:1.2}
+ .week-info small{font-size:.67rem}
+ #today{grid-row:2;grid-column:1;justify-self:start}
+ #clear{grid-row:2;grid-column:3;justify-self:end}
+ #today,#clear{font-size:.72rem;min-height:37px;padding:6px}
+ .date-label{grid-row:2;grid-column:2;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:0;min-width:0;font-size:.65rem}
+ .date-label input{width:100%;max-width:145px;min-width:0;min-height:32px;padding:4px 3px;text-align:center;font-size:.77rem}
+ .date-label input::-webkit-date-and-time-value{text-align:center;min-width:0}
+
+ .planner-workspace{gap:9px}
+ .annotation-panel{
+   grid-template-columns:minmax(0,1fr) auto auto;
+   gap:6px;padding:7px;border-radius:11px;position:static
+ }
+ .annotation-panel .drawing-open{grid-column:1;min-width:0}
+ .annotation-panel h2{font-size:.78rem;white-space:nowrap}
+ .annotation-panel .drawing-open,#annotate-toggle{font-size:.72rem;min-height:34px;padding:5px 6px;line-height:1.15}
+ .annotation-panel:has(#annotate-toggle[aria-pressed="true"]){position:sticky;top:0;max-height:38vh;max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}
+ #annotation-controls{gap:5px}
+ .annotation-buttons{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .annotation-buttons button{font-size:.68rem;min-height:34px;padding:5px 2px}
+ .ink-history-buttons button,#ink-clear{padding:6px 4px;font-size:.72rem}
+ .annotation-hint,.ink-shortcuts{font-size:.65rem}
+
+ .paper{padding:clamp(13px,4vw,25px) 5% clamp(17px,5vw,34px);border-radius:12px;min-width:0}
+ .paper-title{gap:6px;margin-bottom:10px}
+ .paper-title h1{font-size:clamp(1.15rem,5.4vw,1.8rem);padding:7px 11px;border-radius:11px}
+ .paper-title p{font-size:clamp(.77rem,3.3vw,1.05rem);padding:5px 9px;border-radius:8px}
+ .planner-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,2.1vw,14px)}
+ .day-card{height:clamp(132px,36vw,240px);padding:8px 6px 7px;border-radius:clamp(13px,4.4vw,25px)}
+ .day-head h2{font-size:clamp(.83rem,3.6vw,1.3rem);line-height:1.15}
+ .priority .day-head h2{font-size:clamp(.73rem,3.15vw,1.15rem)}
+ .day-date{font-size:clamp(.61rem,2.4vw,.72rem);margin-top:2px}
+ .day-content{margin:4px 0;border-radius:7px}
+ .note{font-size:16px;line-height:1.3;padding:4px;border-radius:6px}
+ .card-footer{gap:3px;flex-wrap:nowrap}
+ .card-footer button{font-size:clamp(.58rem,2.55vw,.73rem);min-width:0;padding:4px 2px;min-height:25px;border-radius:5px}
+ .help{font-size:.72rem;margin:10px 2px}
+}
+@media screen and (min-width:500px) and (max-width:690px){
+ .date-label{flex-wrap:nowrap}
+ .date-label input{width:auto;flex:1}
+ .day-card{padding:11px 10px 9px}
+ .card-footer button{padding:5px 6px;min-height:29px}
+}
