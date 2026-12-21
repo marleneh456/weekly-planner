@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const names=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","TOP PRIORITIES"];
 const colors=["#ffdf5b","#9fcddd","#e2a5ef","#a6a6a6","#b99cf0","#bceba7","#84d752","#376a9f"];
 const STORAGE="weekly-planner-star-v1";
-let activeNote=null, noteRange=null;
+let activeNote=null, noteRange=null, colorPickerRange=null;
 let syncApplying=false, saveError=null, plannerRevision=0, imageImports=0;
 let app={weekStart:0,weeks:{}}, db=null, active="", currentSelection=null, uploadTarget=null, saveTimer=null, pending=Promise.resolve(), loadFinished=false;
 const pad=n=>String(n).padStart(2,"0");
@@ -116,7 +116,10 @@ function captureNoteRange(){
  if(!activeNote)return;
  const selection=getSelection();
  if(selection?.rangeCount&&activeNote.contains(selection.anchorNode)&&activeNote.contains(selection.focusNode)){
-  noteRange=selection.getRangeAt(0).cloneRange();
+  // The native color picker can temporarily collapse the browser selection.
+  // Preserve its original range until the picker commits or is dismissed.
+  const next=selection.getRangeAt(0).cloneRange();
+  if(!next.collapsed||document.activeElement?.id!=="custom-note-color")noteRange=next;
   refreshFormatButtons();
  }
 }
@@ -125,27 +128,106 @@ function refreshFormatButtons(){
   let on=false;try{on=document.queryCommandState(button.dataset.format);}catch(_){}
   button.setAttribute("aria-pressed",String(on));
  });
+ const hasSelection=!!(activeNote&&noteRange&&!noteRange.collapsed&&activeNote.contains(noteRange.startContainer)&&activeNote.contains(noteRange.endContainer)&&noteRange.toString().length);
+ $("text-color").disabled=$("highlight-color").disabled=!hasSelection;
 }
 function selectNote(note){
  if(note&&inkSelected){inkSelected=null;objectOverlayPreview=null;paintWeekInk();updateInkControls();}
- if(activeNote!==note){activeNote=note;noteRange=null;}
+ if(activeNote!==note){closeNoteColorPalette();activeNote=note;noteRange=null;colorPickerRange=null;}
  if(!note){$("text-tools").hidden=true;return;}
  selectImage(null);$("text-day").textContent=names[Number(note.closest(".day-content").dataset.day)]+" text";
  $("text-tools").hidden=false;captureNoteRange();
 }
-function formatNote(command){
- if(!activeNote||!activeNote.isConnected)return;
- const note=activeNote, selection=getSelection();
+function formatNote(command,value=null,selectedOnly=false,savedRange=noteRange){
+ if(!activeNote||!activeNote.isConnected)return false;
+ const note=activeNote,selection=getSelection();
+ // Capture before focusing: a focus event may replace noteRange with a caret.
+ const range=savedRange&&note.contains(savedRange.startContainer)&&note.contains(savedRange.endContainer)?savedRange.cloneRange():null;
+ if(selectedOnly&&(!range||range.collapsed||!range.toString().length))return false;
  note.focus({preventScroll:true});
- if(noteRange&&note.contains(noteRange.startContainer)&&note.contains(noteRange.endContainer)){
-  selection.removeAllRanges();selection.addRange(noteRange);
+ if(range){
+  selection.removeAllRanges();selection.addRange(range);
  }else if(!selection.rangeCount||!note.contains(selection.anchorNode)){
   const r=document.createRange();r.selectNodeContents(note);r.collapse(false);selection.removeAllRanges();selection.addRange(r);
  }
- try{document.execCommand("styleWithCSS",false,false);}catch(_){}
- document.execCommand(command,false,null);
+ const colorFormat=command==="hiliteColor"||command==="foreColor";
+ let applied=false;
+ try{
+  document.execCommand("styleWithCSS",false,colorFormat);
+  applied=document.execCommand(command,false,value);
+ }catch(_){}finally{if(colorFormat)try{document.execCommand("styleWithCSS",false,false);}catch(_){}}
  note.dispatchEvent(new Event("input",{bubbles:true}));captureNoteRange();refreshFormatButtons();
+ return applied;
 }
+// Only two toolbar controls. Choosing a swatch or custom color applies
+// immediately to the saved text selection, even when a picker takes focus.
+const noteColorPalette=$("note-color-palette"), customNoteColor=$("custom-note-color");
+const noteColorChoices={foreColor:"#141821",hiliteColor:"#ffff00"};
+const noteColorPresets=["#141821","#ffffff","#ff3b30","#ff9500","#ffff00","#65d46e","#00bcd4","#2684ff","#6b46c1","#ec4899","#9b6b43","#808080"];
+let noteColorCommand=null,noteColorAnchor=null;
+function closeNoteColorPalette(){
+ noteColorPalette.hidden=true;
+ for(const id of ["text-color","highlight-color"])$(id).setAttribute("aria-expanded","false");
+ noteColorAnchor=null;noteColorCommand=null;colorPickerRange=null;
+}
+function rememberColorSelection(){
+ captureNoteRange();
+ colorPickerRange=activeNote&&noteRange&&!noteRange.collapsed?{note:activeNote,range:noteRange.cloneRange()}:null;
+ return !!colorPickerRange;
+}
+function moveNoteColorPalette(){
+ if(noteColorPalette.hidden||!noteColorAnchor)return;
+ const r=noteColorAnchor.getBoundingClientRect(),w=noteColorPalette.offsetWidth,h=noteColorPalette.offsetHeight;
+ const left=Math.max(8,Math.min(r.left+(r.width-w)/2,innerWidth-w-8));
+ let top=r.top-h-7;
+ if(top<8)top=Math.min(innerHeight-h-8,r.bottom+7);
+ noteColorPalette.style.left=left+"px";noteColorPalette.style.top=Math.max(8,top)+"px";
+}
+function applyNotePaletteColor(color){
+ const command=noteColorCommand,saved=colorPickerRange;
+ if(!command||!saved||saved.note!==activeNote){closeNoteColorPalette();return false;}
+ if(/^#[0-9a-f]{6}$/i.test(color)){
+  noteColorChoices[command]=color;
+  $(command==="foreColor"?"text-color":"highlight-color").style.setProperty("--note-color",color);
+ }
+ closeNoteColorPalette();
+ return formatNote(command,color,true,saved.range);
+}
+function openNoteColorPalette(anchor,command){
+ if(noteColorAnchor===anchor&&!noteColorPalette.hidden){closeNoteColorPalette();return;}
+ closeNoteColorPalette();
+ if(!rememberColorSelection())return;
+ noteColorCommand=command;noteColorAnchor=anchor;
+ const isHighlight=command==="hiliteColor", recent=noteColorChoices[command];
+ noteColorPalette.setAttribute("aria-label",isHighlight?"Choose highlight color":"Choose text color");
+ customNoteColor.value=recent;
+ $("clear-highlight").hidden=!isHighlight;
+ const colors=[recent,...noteColorPresets.filter(c=>c.toLowerCase()!==recent.toLowerCase())];
+ const swatches=$("note-color-swatches");
+ swatches.replaceChildren(...colors.map((color,index)=>{
+  const b=document.createElement("button");b.type="button";b.className="note-color-swatch";
+  b.style.backgroundColor=color;b.title=(index===0?"Last used: ":"")+color;
+  b.setAttribute("aria-label",b.title);
+  b.addEventListener("pointerdown",e=>e.preventDefault());
+  b.addEventListener("click",()=>applyNotePaletteColor(color));return b;
+ }));
+ anchor.setAttribute("aria-expanded","true");noteColorPalette.hidden=false;moveNoteColorPalette();
+}
+for(const [id,command] of [["text-color","foreColor"],["highlight-color","hiliteColor"]]){
+ const b=$(id);b.style.setProperty("--note-color",noteColorChoices[command]);
+ b.addEventListener("pointerdown",e=>e.preventDefault());
+ b.addEventListener("mousedown",e=>e.preventDefault());
+ b.addEventListener("click",()=>openNoteColorPalette(b,command));
+}
+customNoteColor.addEventListener("change",()=>applyNotePaletteColor(customNoteColor.value));
+$("clear-highlight").addEventListener("pointerdown",e=>e.preventDefault());
+$("clear-highlight").addEventListener("click",()=>applyNotePaletteColor("transparent"));
+document.addEventListener("pointerdown",e=>{
+ if(!noteColorPalette.hidden&&!e.target.closest?.("#note-color-palette,#text-color,#highlight-color"))closeNoteColorPalette();
+},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!noteColorPalette.hidden)closeNoteColorPalette();});
+window.addEventListener("resize",moveNoteColorPalette);
+window.addEventListener("scroll",moveNoteColorPalette,{passive:true,capture:true});
 document.addEventListener("selectionchange",captureNoteRange);
 document.querySelectorAll("[data-format]").forEach(button=>{
  button.addEventListener("pointerdown",e=>e.preventDefault());
@@ -180,6 +262,7 @@ function render(){
   else if(data.text){data.text.split("\n").forEach(line=>{const block=document.createElement("div");if(line)block.textContent=line;else block.append(document.createElement("br"));note.append(block);});}
   updateEmptyListMarkers(note);
   note.addEventListener("input",()=>{updateEmptyListMarkers(note);data.text=note.innerText;data.html=safeNoteHTML(note.innerHTML);scheduleSave();captureNoteRange();});
+  note.addEventListener("pointerdown",()=>{colorPickerRange=null;});
   note.addEventListener("focus",()=>selectNote(note));note.addEventListener("click",()=>selectNote(note));note.addEventListener("keyup",captureNoteRange);note.addEventListener("keydown",e=>handleNoteTab(e,note));content.append(note);
   content.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("Files"))e.preventDefault();});
   content.addEventListener("drop",e=>{e.preventDefault();addFiles(e.dataTransfer.files,active,i);});
@@ -242,7 +325,7 @@ function position(el,img){
  const b=imageGeometry(img,Number(el.dataset.day),frame);
  el.style.left=b.x/frame.width*100+"%";el.style.top=b.y/frame.height*100+"%";
  el.style.width=b.w/frame.width*100+"%";el.style.height=b.h/frame.height*100+"%";
- el.style.transform="rotate("+(img.rotation||0)+"deg)";queueObjectOverlay();
+ el.style.transform="rotate("+(img.rotation||0)+"deg)";el.classList.toggle("behind-text",img.behindText===true);queueObjectOverlay();
 }
 function layoutStickers(){
  if(!active)return;
@@ -251,16 +334,18 @@ function layoutStickers(){
  queueObjectOverlay();
 }
 function makeSticker(img,day){
- const el=document.createElement("div");el.className="sticker";el.dataset.id=img.id;el.dataset.day=day;el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","Select "+(img.drawing?"drawing":"image"));
+ const el=document.createElement("div");el.className="sticker"+(img.behindText===true?" behind-text":"");el.dataset.id=img.id;el.dataset.day=day;el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","Select "+(img.drawing?"drawing":"image"));
  const pic=document.createElement("img");pic.src=img.src;pic.alt=img.name||"Sticker";pic.draggable=false;el.append(pic);
  el.addEventListener("focus",()=>{if(!window.plannerClipboard?.selecting)selectImage({day,id:img.id});});
  el.addEventListener("keydown",e=>{if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();selectImage({day,id:img.id});removeSelected();}else if(e.key==="Enter"){selectImage({day,id:img.id});}});
- el.addEventListener("pointerdown",e=>{
+ el.addEventListener("pointerdown",e=>beginStickerDrag(e,el,img,day));return el;
+}
+function beginStickerDrag(e,el,img,day,handle=el){
   if(e.button!==0)return;e.preventDefault();e.stopPropagation();el.focus({preventScroll:true});selectImage({day,id:img.id});
   const frame=paperFrame(),box=imageGeometry(img,day,frame),original=img.placement?{...img.placement}:null;
   const offsetX=e.clientX-frame.left-box.x,offsetY=e.clientY-frame.top-box.y;
   let started=false,lastX=e.clientX,lastY=e.clientY,scrollFrame=0;
-  el.setPointerCapture(e.pointerId);
+  handle.setPointerCapture(e.pointerId);
   function moveToPointer(){
    const f=paperFrame(),b={x:lastX-f.left-offsetX,y:lastY-f.top-offsetY,w:box.w,h:box.h};
    setFreePlacement(img,b,f);position(el,img);
@@ -278,26 +363,50 @@ function makeSticker(img,day){
   const stop=ev=>{
    if(ev.pointerId!==e.pointerId)return;
    if(scrollFrame)cancelAnimationFrame(scrollFrame);
-   el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",stop);el.removeEventListener("pointercancel",stop);
+   handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",stop);handle.removeEventListener("pointercancel",stop);
    if(started&&ev.type==="pointerup"){
     lastX=ev.clientX;lastY=ev.clientY;moveToPointer();
     const f=paperFrame(),b=imageGeometry(img,day,f);setFreePlacement(img,b,f,placementAnchor(b,f));saveNow();
    }else if(ev.type==="pointercancel"){if(original)img.placement=original;else delete img.placement;}
    position(el,img);updateSelection();
   };
-  el.addEventListener("pointermove",move);el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
- });return el;
-}
+  handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
+ }
 function selectedData(){if(!currentSelection)return null;return week()[currentSelection.day].images.find(i=>i.id===currentSelection.id);}
 function selectImage(s){
  if(s){selectNote(null);if(annotating||inkSelected){annotating=false;inkSelected=null;objectOverlayPreview=null;paintWeekInk();updateInkControls();}}
  currentSelection=s;updateSelection();
 }
+function updateBehindPicker(){
+ const picker=$("behind-select"),items=week().flatMap((data,day)=>data.images.filter(i=>i.behindText===true).map(i=>({day,i})));
+ $("behind-picker").hidden=!items.length;
+ const options=items.map(({day,i},n)=>({value:i.id,label:n+1+". "+names[day]+" · "+(i.drawing?"Drawing":i.name||"Image")}));
+ const signature=JSON.stringify(options);
+ if(picker.dataset.options!==signature){
+  picker.replaceChildren(new Option("Choose an item…",""),...options.map(o=>new Option(o.label,o.value)));
+  picker.dataset.options=signature;
+ }
+ picker.value=selectedData()?.behindText===true?currentSelection.id:"";
+}
+$("behind-select").addEventListener("change",e=>{
+ const id=e.target.value;if(!id)return;
+ const day=week().findIndex(d=>d.images.some(i=>i.id===id&&i.behindText===true));
+ if(day<0)return;
+ if(window.plannerClipboard?.selecting){window.plannerClipboard.toggleBehindItem(day,id);e.target.value="";return;}
+ selectImage({day,id});
+ const el=selectedEl();
+ el?.scrollIntoView({block:"center",inline:"nearest"});
+ el?.focus({preventScroll:true});
+ queueObjectOverlay();
+});
 function updateSelection(){
  const data=selectedData();$("image-tools").hidden=!data;
  document.querySelectorAll(".sticker").forEach(el=>el.classList.toggle("selected",!!data&&el.dataset.id===data.id));
  $("edit-drawing").hidden=!data?.drawing;$("image-label").textContent=data?.drawing?"Drawing":"Image";
  $("delete-image").textContent=data?.drawing?"Remove drawing":"Remove image";
+ $("front").setAttribute("aria-pressed",String(!!data&&data.behindText!==true));
+ $("back").setAttribute("aria-pressed",String(data?.behindText===true));
+ updateBehindPicker();
  if(data){$("size").value=pictureSizeValue(data,currentSelection.day);$("rotation").value=normalizeAngle(data.rotation||0);}queueObjectOverlay();
 }
 function selectedEl(){return [...document.querySelectorAll(".sticker")].find(e=>e.dataset.id===currentSelection?.id);}
@@ -679,6 +788,7 @@ function syncObjectOverlay(){
  const width=Math.max(minSize,b.right-b.left),height=Math.max(minSize,b.bottom-b.top);
  const top=cy-height/2,left=cx-width/2;
  if(top+height<0||top>innerHeight||left+width<0||left>innerWidth){frame.hidden=true;return;}
+ $("object-move").hidden=!(target.type==="image"&&target.image.behindText===true);
  frame.hidden=false;frame.style.left=left+"px";frame.style.top=top+"px";frame.style.width=width+"px";frame.style.height=height+"px";
  // Keep the gold handle available when the selected object touches the top edge.
  frame.classList.toggle("rotate-inside",top<65);
@@ -741,6 +851,10 @@ function beginObjectTransform(e,kind){
  };
  button.addEventListener("pointermove",move);button.addEventListener("pointerup",finish);button.addEventListener("pointercancel",finish);
 }
+$("object-move").addEventListener("pointerdown",e=>{
+ const target=objectTarget();
+ if(target?.type==="image"&&target.image.behindText===true)beginStickerDrag(e,target.el,target.image,target.day,e.currentTarget);
+});
 $("object-rotate").addEventListener("pointerdown",e=>beginObjectTransform(e,"rotate"));
 $("object-resize").addEventListener("pointerdown",e=>beginObjectTransform(e,"resize"));
 $("object-close").onclick=e=>{
@@ -763,7 +877,7 @@ function validPlacement(p){
  return p===undefined||(p&&((Number.isInteger(p.anchor)&&p.anchor>=0&&p.anchor<8)||p.anchor==="paper")&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.w)&&p.w>0&&Number.isFinite(p.aspect)&&p.aspect>0);
 }
 function validBackup(obj){
- return obj&&typeof obj==="object"&&(obj.weekStart===undefined||obj.weekStart===0)&&obj.weeks&&typeof obj.weeks==="object"&&Object.entries(obj.weeks).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(v)&&v.length===8&&v.every(d=>typeof d.text==="string"&&(d.html===undefined||typeof d.html==="string")&&validInk(d.ink)&&Array.isArray(d.images)&&d.images.every(i=>typeof i.id==="string"&&typeof i.src==="string"&&i.src.startsWith("data:image/")&&["x","y","w","h"].every(n=>Number.isFinite(i[n])&&i[n]>=0&&i[n]<=100)&&i.w>0&&i.h>0&&validPlacement(i.placement)&&(i.z===undefined||(Number.isFinite(i.z)&&i.z>=0))&&(i.rotation===undefined||(Number.isFinite(i.rotation)&&Math.abs(i.rotation)<=360))&&i.x+i.w<=100.01&&i.y+i.h<=100.01)));
+ return obj&&typeof obj==="object"&&(obj.weekStart===undefined||obj.weekStart===0)&&obj.weeks&&typeof obj.weeks==="object"&&Object.entries(obj.weeks).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(v)&&v.length===8&&v.every(d=>typeof d.text==="string"&&(d.html===undefined||typeof d.html==="string")&&validInk(d.ink)&&Array.isArray(d.images)&&d.images.every(i=>typeof i.id==="string"&&typeof i.src==="string"&&i.src.startsWith("data:image/")&&["x","y","w","h"].every(n=>Number.isFinite(i[n])&&i[n]>=0&&i[n]<=100)&&i.w>0&&i.h>0&&validPlacement(i.placement)&&(i.behindText===undefined||typeof i.behindText==="boolean")&&(i.z===undefined||(Number.isFinite(i.z)&&i.z>=0))&&(i.rotation===undefined||(Number.isFinite(i.rotation)&&Math.abs(i.rotation)<=360))&&i.x+i.w<=100.01&&i.y+i.h<=100.01)));
 }
 $("prev").onclick=()=>setWeek(addDays(parseDate(active),-7));
 $("next").onclick=()=>setWeek(addDays(parseDate(active),7));
@@ -784,7 +898,13 @@ $("rotation").oninput=e=>{if(e.target.value!==""&&e.target.validity.valid)setRot
 $("rotation").onchange=e=>{const data=selectedData();if(!data)return;if(e.target.value!==""&&Number.isFinite(e.target.valueAsNumber))setRotation(e.target.valueAsNumber);e.target.value=data.rotation||0;saveNow();};
 for(const id of ["rotation","ink-angle"]){$(id).addEventListener("keydown",e=>{if(e.key==="-")e.preventDefault();});}
 $("reset-rotation").onclick=()=>{setRotation(0);$("rotation").value=0;saveNow();};
-$("front").onclick=()=>{const data=selectedData();if(!data)return;data.z=nextStickerZ();const el=selectedEl();el.parentElement.append(el);saveNow();};
+function setStickerTextLayer(behind){
+ const data=selectedData(),el=selectedEl();if(!data||!el)return;
+ data.behindText=behind;data.z=nextStickerZ();
+ el.parentElement.append(el);position(el,data);updateSelection();saveNow();
+}
+$("front").onclick=()=>setStickerTextLayer(false);
+$("back").onclick=()=>setStickerTextLayer(true);
 $("delete-image").onclick=removeSelected;
 $("deselect").onclick=()=>selectImage(null);
 $("print").onclick=()=>{selectImage(null);window.print();};

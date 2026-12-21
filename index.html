@@ -43,6 +43,7 @@
       <button id="clip-clear" type="button" hidden>Clear selection</button>
       <button id="clip-copy" type="button" title="Copy (Ctrl+C / Cmd+C)">Copy</button>
       <button id="clip-paste" type="button" title="Paste (Ctrl+V / Cmd+V)">Paste</button>
+      <label id="behind-picker" class="clipboard-destination" hidden>Behind-text items <select id="behind-select" aria-label="Select an item behind the text"><option value="">Choose an item…</option></select></label>
       <label class="clipboard-destination">Paste to <select id="clip-day" aria-label="Paste destination"><option value="original">Original days</option></select></label>
     </div>
     <p id="clip-status" aria-live="polite">Select items to copy text, images, drawings and annotations together.</p>
@@ -50,7 +51,7 @@
   <div id="image-tools" class="image-tools" hidden>
     <strong id="image-label">Image</strong><button id="edit-drawing" hidden>Edit drawing</button><label>Size <input type="range" id="size" min="2" max="100" step="1" value="35"></label>
     <label>Rotation <input type="number" id="rotation" min="0" max="360" step="1" value="0" inputmode="numeric" aria-label="Image rotation in degrees">°</label><button id="reset-rotation" title="Reset rotation to zero degrees">0°</button>
-    <button id="front">Bring to front</button><button id="delete-image" class="danger">Remove image</button><button id="deselect">Done</button>
+    <button id="front" title="Bring in front of text and other images">Bring to front</button><button id="back" title="Place this image or drawing behind the text">Bring to back</button><button id="delete-image" class="danger">Remove image</button><button id="deselect">Done</button>
   </div>
   <div id="text-tools" class="image-tools text-tools" hidden role="toolbar" aria-label="Text formatting">
     <strong id="text-day">Text</strong>
@@ -62,6 +63,8 @@
     <button type="button" data-format="insertOrderedList" aria-label="Numbered list" title="Numbered list">1. List</button>
     <button type="button" data-format="outdent" aria-label="Decrease indent" title="Decrease indent (Shift+Tab)">← Indent</button>
     <button type="button" data-format="indent" aria-label="Increase indent" title="Increase indent (Tab)">Indent →</button>
+    <button type="button" id="text-color" class="note-color-button" aria-label="Color" aria-expanded="false" aria-controls="note-color-palette" title="Change selected text color" disabled><span class="note-color-sample" aria-hidden="true">A</span> Color</button>
+    <button type="button" id="highlight-color" class="note-color-button" aria-label="Highlighter" aria-expanded="false" aria-controls="note-color-palette" title="Highlight selected text" disabled><span class="note-color-sample" aria-hidden="true">A</span> Highlighter</button>
     <button type="button" id="text-done">Done</button>
   </div>
   <div class="planner-workspace">
@@ -109,9 +112,15 @@
     <div id="sticker-layer" class="sticker-layer" aria-label="Planner images and drawings"></div>
   </section>
   </div>
-  <p class="help">Type in a box and select words to format them, or choose a list. Use + Image to add a sticker; tap it to move anywhere on the planner, resize or rotate. Each week is saved on this device.</p>
+  <p class="help">Type in a box and select words to format them, or choose a list. Use + Image to add a sticker; tap it to move anywhere on the planner, resize or rotate. Bring images and drawings behind text; choose them again from Behind-text items. Select words and use Highlight to color their background. Each week is saved on this device.</p>
 </main>
+<div id="note-color-palette" role="dialog" aria-label="Choose text color" hidden>
+  <div class="note-color-palette-grid" id="note-color-swatches" aria-label="Colors"></div>
+  <label class="note-custom-color">Custom color <input type="color" id="custom-note-color" aria-label="Custom color"></label>
+  <button type="button" id="clear-highlight" hidden>Clear highlight</button>
+</div>
 <div id="object-selection" class="object-selection" hidden aria-label="Selected object controls">
+  <div id="object-move" class="object-move" title="Drag to move the selected behind-text item" hidden></div>
   <span id="object-angle" class="object-angle">0°</span>
   <button type="button" id="object-rotate" class="object-rotate" aria-label="Drag to rotate selected object" title="Drag to rotate"></button>
   <button type="button" id="object-close" class="object-close" aria-label="Remove selected object" title="Remove selected object">×</button>

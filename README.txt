@@ -60,3 +60,14 @@ For GitHub Pages, deploy ALL files in this ZIP, including clipboard.js, and keep
 
 COPY AND PASTE TEXT POSITION UPDATE
 Copying a highlighted passage or a complete note into an empty day box now removes invisible leftover blank paragraphs and preserves the copied formatting and layout. A complete note keeps its original markup and line breaks. A partial selection carries its first text position and uses a bounded offset when needed. Existing nonempty notes are never erased just to match the original position: normal text paste uses the caret and full item paste appends to the existing note. Ctrl+C / Ctrl+V and the Copy and Paste buttons share this behavior.
+
+
+IMAGE AND DRAWING TEXT LAYERS
+Select an inserted image or drawing. Bring to back puts it behind the planner text, while Bring to front puts it over the text. These choices preserve positions, sizes, rotations and editable drawing data. When an image is behind text, the note stays editable; use the Behind-text items dropdown above the planner to select any covered object, then drag the selection, resize, rotate, edit or bring it in front again. In Select items mode, the same dropdown toggles selection of a covered image/drawing for copy and paste. The layer choice is saved with each item and travels with a copy, backup and device sync. Existing images and drawings remain in front until changed. Freehand annotations retain their original layer.
+
+SELECTED-TEXT HIGHLIGHTER
+Select the words in a note that you want to highlight. Open Highlighter and pick a preset, last-used color or custom color; the choice is applied directly to the selected words. Clear highlight inside the palette removes the selection's highlight. No highlight is applied without selected text. The rich text and highlight colors are included in the saved notes, copying, backups, device sync and printing. The previous empty bullet/number row fix is retained.
+
+
+SELECTED-TEXT FONT COLOR
+Select the words you want to change in any note. Open Color and choose a preset, last-used color or custom font color. It applies directly without a separate Apply button. The selected words change color, not the whole note, and any existing highlight or other formatting remains in place. Font colors are saved and included in text copy/paste, backups, device sync and printing.

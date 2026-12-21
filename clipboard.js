@@ -82,7 +82,7 @@ function addBoxControls(){
  });
  refresh();
 }
-window.plannerClipboard={get selecting(){return selecting;},beforeRender(){if(selecting)setMode(false,{quiet:true});},afterRender:addBoxControls,decorateInk};
+window.plannerClipboard={get selecting(){return selecting;},beforeRender(){if(selecting)setMode(false,{quiet:true});},afterRender:addBoxControls,decorateInk,toggleBehindItem(day,id){if(selecting)toggleRef({kind:"image",day,id});}};
 names.forEach((name,day)=>$("clip-day").add(new Option(name,String(day))));
 $("clip-select").onclick=()=>setMode(!selecting);
 $("clip-all").onclick=()=>{if(!selecting)return;days().forEach((_,d)=>refsForDay(d).forEach(r=>pick.set(refKey(r),r)));refresh();};
@@ -204,7 +204,7 @@ function writeEvent(e,b){
 function copied(b){
  localClip=b;tell("Copied "+count(b)+" item"+(count(b)===1?"":"s")+". Use Paste or Ctrl+V / Cmd+V.");
 }
-function inOtherEditor(target){return target?.id!=="clip-day"&&!!target?.closest?.("dialog,input,textarea,select,[contenteditable=true]:not(.note)");}
+function inOtherEditor(target){return !["clip-day","behind-select"].includes(target?.id)&&!!target?.closest?.("dialog,input,textarea,select,[contenteditable=true]:not(.note)");}
 document.addEventListener("copy",e=>{
  if(forcedClip){wroteForced=writeEvent(e,forcedClip);return;}
  if(inOtherEditor(e.target)||document.querySelector("dialog[open]"))return;

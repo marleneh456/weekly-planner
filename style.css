@@ -434,3 +434,35 @@ body.clip-selecting .card-footer button:not(.clip-day-select){display:none}
 @media(max-width:900px){.clipboard-tools{margin-left:0}}
 @media(max-width:690px){.clipboard-tools{padding:8px;position:relative}.clipboard-actions{gap:5px}.clipboard-actions button{padding:7px 9px;min-height:40px;white-space:normal}.clipboard-destination select{font-size:16px;max-width:180px}.clipboard-destination{max-width:100%}}
 @media print{.clipboard-tools,.clip-day-select,.clip-ink-outline{display:none!important}.clip-picked{outline:none!important;background:transparent!important}}
+
+/* Paper-wide stickers use two actual stacking levels, one underneath the notes
+   and one over them. Card backgrounds stay underneath both. */
+.paper{isolation:isolate}
+.paper-title,.day-head,.card-footer{position:relative;z-index:2}
+.note{z-index:2}
+.sticker-layer{z-index:auto}
+.sticker-layer>.sticker{z-index:3}
+.sticker-layer>.sticker.behind-text{z-index:1}
+#behind-picker[hidden],.object-move[hidden]{display:none!important}
+#behind-select{max-width:min(250px,65vw);text-overflow:ellipsis}
+.object-move{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}
+.object-move:active{cursor:grabbing}
+#image-tools button[aria-pressed="true"]{background:#dbeaff;color:#173c70;border-color:#3677c4}
+.note-color-button{display:inline-flex;align-items:center;gap:5px}
+.note-color-sample{display:inline-block;line-height:1;padding:2px 4px;font-size:1rem;font-weight:800}
+#text-color .note-color-sample{border-bottom:3px solid var(--note-color,#141821)}
+#highlight-color .note-color-sample{background:var(--note-color,#ffff00);border-radius:3px;color:#141821}
+#note-color-palette{position:fixed;z-index:80;display:grid;gap:9px;width:218px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;padding:10px;border:1px solid #cdd5e2;border-radius:12px;background:white;color:#24334b;box-shadow:0 6px 24px #162c5040}
+#note-color-palette[hidden],#note-color-palette [hidden]{display:none!important}
+.note-color-palette-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.note-color-palette-grid .note-color-swatch{padding:0;width:100%;height:32px;min-height:32px;border:1px solid #24334b40;border-radius:5px}
+.note-color-swatch:hover{outline:2px solid #3677c4;outline-offset:1px}
+.note-custom-color{display:flex;align-items:center;justify-content:space-between;font-size:.84rem}
+#custom-note-color{width:52px;height:36px;padding:2px;border:1px solid #cdd5e2;border-radius:6px;background:white;cursor:pointer}
+#clear-highlight{width:100%;min-height:34px}
+@media screen and (max-width:690px){
+ #custom-note-color{height:40px}
+ .image-tools{max-height:44vh;overflow:auto;overscroll-behavior:contain}
+ .note-color-palette-grid .note-color-swatch{height:39px}
+}
+@media print{#note-color-palette{display:none!important}.note{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
