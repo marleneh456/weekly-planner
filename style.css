@@ -123,6 +123,11 @@ h1{font-size:32pt}
 /* Rich text tools and image angle control. */
 .note ul,.note ol{margin:.2em 0 .3em;padding-left:1.6em}
 .note li{padding-left:.1em;white-space:pre-wrap}
+/* Blank list rows still occupy a normal line, but show no marker and do not
+   advance the automatic numbering of the next nonempty item. */
+.note li.note-empty-list-item{list-style-type:none!important;counter-increment:list-item 0}
+.note li.note-empty-list-item::marker{content:""}
+
 .note p{margin:0}
 .text-tools button[data-format]{min-width:38px;font-size:.92rem}
 .text-tools button[aria-pressed="true"]{background:#dbeaff;border-color:#3677c4;color:#173c70;box-shadow:inset 0 0 0 1px #3677c4}

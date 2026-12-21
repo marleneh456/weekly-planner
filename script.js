@@ -97,6 +97,21 @@ function safeNoteHTML(html){
  for(const child of template.content.childNodes)appendSafe(child,output);
  return output.innerHTML;
 }
+// Keep empty list rows editable and preserve their spacing, but hide their
+// marker until they contain visible text. Ignore nested lists when deciding
+// whether the parent row itself is empty.
+function updateEmptyListMarkers(note){
+ function hasOwnText(node){
+  for(const child of node.childNodes){
+   if(child.nodeType===Node.TEXT_NODE&&/[^\s\u200B-\u200D\u2060\uFEFF]/.test(child.nodeValue))return true;
+   if(child.nodeType===Node.ELEMENT_NODE&&!["UL","OL"].includes(child.tagName)&&hasOwnText(child))return true;
+  }
+  return false;
+ }
+ for(const item of note.querySelectorAll("li")){
+  item.classList.toggle("note-empty-list-item",!hasOwnText(item));
+ }
+}
 function captureNoteRange(){
  if(!activeNote)return;
  const selection=getSelection();
@@ -163,7 +178,8 @@ function render(){
   const content=document.createElement("div");content.className="day-content";content.dataset.day=i;
   const note=document.createElement("div");note.className="note";note.contentEditable="true";note.setAttribute("role","textbox");note.setAttribute("aria-multiline","true");note.setAttribute("aria-label",names[i]+" notes");note.dataset.placeholder=i===7?"Add your top priorities…":"To do list here…";if(typeof data.html==="string")note.innerHTML=safeNoteHTML(data.html);
   else if(data.text){data.text.split("\n").forEach(line=>{const block=document.createElement("div");if(line)block.textContent=line;else block.append(document.createElement("br"));note.append(block);});}
-  note.addEventListener("input",()=>{data.text=note.innerText;data.html=safeNoteHTML(note.innerHTML);scheduleSave();captureNoteRange();});
+  updateEmptyListMarkers(note);
+  note.addEventListener("input",()=>{updateEmptyListMarkers(note);data.text=note.innerText;data.html=safeNoteHTML(note.innerHTML);scheduleSave();captureNoteRange();});
   note.addEventListener("focus",()=>selectNote(note));note.addEventListener("click",()=>selectNote(note));note.addEventListener("keyup",captureNoteRange);note.addEventListener("keydown",e=>handleNoteTab(e,note));content.append(note);
   content.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("Files"))e.preventDefault();});
   content.addEventListener("drop",e=>{e.preventDefault();addFiles(e.dataTransfer.files,active,i);});
