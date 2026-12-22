@@ -71,3 +71,8 @@ Select the words in a note that you want to highlight. Open Highlighter and pick
 
 SELECTED-TEXT FONT COLOR
 Select the words you want to change in any note. Open Color and choose a preset, last-used color or custom font color. It applies directly without a separate Apply button. The selected words change color, not the whole note, and any existing highlight or other formatting remains in place. Font colors are saved and included in text copy/paste, backups, device sync and printing.
+
+
+Checkbox lists: Click or tap a day (or Top Priorities), then choose the ☑ List button beside the bullet and numbered lists. Type tasks or select existing lines first. Tap a square to check or uncheck it; Ctrl/Command+Enter toggles the task at the caret. Enter makes another unchecked row. Empty rows hide their marker. Checkbox states are kept in saved rich HTML, backup/restore, copying planner notes and device synchronization. Print includes the visible checked/unchecked squares.
+
+List color update: Bullet markers, numbered markers, and checkbox squares now automatically follow the first visible text color in their own item. Each item is independent, including nested lists. Marker colors are recalculated on typing, formatting, paste and reopening weeks; saved text colors stay unchanged.

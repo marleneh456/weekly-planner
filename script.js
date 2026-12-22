@@ -91,6 +91,9 @@ function safeNoteHTML(html){
   }
   if(node.tagName==="OL"&&/^\d+$/.test(node.getAttribute("start")||""))el.setAttribute("start",node.getAttribute("start"));
   if(node.tagName==="LI"&&/^\d+$/.test(node.getAttribute("value")||""))el.setAttribute("value",node.getAttribute("value"));
+  // Keep only the supported task states on actual unordered list items.
+  if(node.tagName==="LI"&&parent.tagName==="UL"&&["checked","unchecked"].includes(node.dataset.checklist))el.dataset.checklist=node.dataset.checklist;
+
   for(const child of node.childNodes)appendSafe(child,el);
   parent.append(el);
  }
@@ -101,16 +104,135 @@ function safeNoteHTML(html){
 // marker until they contain visible text. Ignore nested lists when deciding
 // whether the parent row itself is empty.
 function updateEmptyListMarkers(note){
- function hasOwnText(node){
+ function firstOwnText(node){
   for(const child of node.childNodes){
-   if(child.nodeType===Node.TEXT_NODE&&/[^\s\u200B-\u200D\u2060\uFEFF]/.test(child.nodeValue))return true;
-   if(child.nodeType===Node.ELEMENT_NODE&&!["UL","OL"].includes(child.tagName)&&hasOwnText(child))return true;
+   if(child.nodeType===Node.TEXT_NODE&&/[^\s\u200B-\u200D\u2060\uFEFF]/.test(child.nodeValue))return child;
+   if(child.nodeType===Node.ELEMENT_NODE&&!["UL","OL"].includes(child.tagName)){
+    const first=firstOwnText(child);if(first)return first;
+   }
   }
-  return false;
+  return null;
  }
  for(const item of note.querySelectorAll("li")){
-  item.classList.toggle("note-empty-list-item",!hasOwnText(item));
+  const first=firstOwnText(item);
+  item.classList.toggle("note-empty-list-item",!first);
+  if(item.hasAttribute("data-checklist")&&item.parentElement?.tagName!=="UL")item.removeAttribute("data-checklist");
+  // All list marker types follow the first visible text color, including
+  // individually colored spans. Reset each LI independently for nested lists.
+  if(first&&note.isConnected){
+   const color=getComputedStyle(first.parentElement).color;
+   if(item.style.getPropertyValue("--note-list-marker-color")!==color)item.style.setProperty("--note-list-marker-color",color);
+  }else item.style.removeProperty("--note-list-marker-color");
+  if(!first&&item.dataset.checklist==="checked")item.dataset.checklist="unchecked";
  }
+}
+const noteListCommands=new Set(["insertUnorderedList","insertOrderedList","insertChecklist"]);
+function noteListSelection(note,range){
+ const items=new Set();let plain=false;
+ if(!range||!note.contains(range.startContainer)||!note.contains(range.endContainer))return {items:[],plain:true};
+ const owner=node=>(node.nodeType===1?node:node.parentElement)?.closest("li");
+ if(range.collapsed){const item=owner(range.startContainer);return {items:item?[item]:[],plain:!item};}
+ const root=range.commonAncestorContainer;
+ if(root.nodeType===3){const item=owner(root);return {items:item?[item]:[],plain:!item};}
+ // A nested selection must not change its enclosing (unselected) task.
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ while(walk.nextNode()){
+  const node=walk.currentNode;if(!node.length||!range.intersectsNode(node))continue;
+  const start=range.startContainer===node?range.startOffset:0,end=range.endContainer===node?range.endOffset:node.length;
+  if(end<=start)continue;
+  const item=owner(node);if(item)items.add(item);else if(node.data.slice(start,end).trim())plain=true;
+ }
+ for(const item of root.querySelectorAll?.("li.note-empty-list-item")||[]){
+  if(range.intersectsNode(item)&&!item.querySelector("ul,ol"))items.add(item);
+ }
+ if(!items.size){const item=owner(range.startContainer);if(item)items.add(item);}
+ return {items:[...items],plain};
+}
+function formatNoteList(note,command){
+ const selection=getSelection(),range=selection.rangeCount?selection.getRangeAt(0):null;
+ const {items,plain}=noteListSelection(note,range);
+ const allBullets=!plain&&items.length>0&&items.every(item=>item.parentElement?.tagName==="UL");
+ const allChecks=allBullets&&items.every(item=>item.hasAttribute("data-checklist"));
+ if(command==="insertChecklist"&&allBullets&&!allChecks){
+  items.forEach(item=>{if(!item.hasAttribute("data-checklist"))item.dataset.checklist="unchecked";});
+  return true;
+ }
+ if(command==="insertUnorderedList"&&allBullets&&items.some(item=>item.hasAttribute("data-checklist"))){
+  items.forEach(item=>item.removeAttribute("data-checklist"));return true;
+ }
+ if(command==="insertChecklist"&&allChecks){
+  // A second press turns the selected tasks back into ordinary paragraphs,
+  // just as a second press of the native bulleted-list button does.
+  items.forEach(item=>item.removeAttribute("data-checklist"));
+ }
+ const native=command==="insertChecklist"?"insertUnorderedList":command;
+ const applied=document.execCommand(native,false,null);
+ const after=noteListSelection(note,selection.rangeCount?selection.getRangeAt(0):null).items;
+ if(command==="insertChecklist"&&!allChecks){
+  after.forEach(item=>{if(item.parentElement?.tagName==="UL"&&!item.hasAttribute("data-checklist"))item.dataset.checklist="unchecked";});
+ }else if(command!=="insertChecklist"){
+  after.forEach(item=>item.removeAttribute("data-checklist"));
+ }
+ return applied;
+}
+function toggleNoteCheckbox(note,item){
+ if(!loadFinished||syncApplying||!note.isContentEditable||window.plannerClipboard?.selecting||
+    note.closest(".planner-grid")?.classList.contains("annotating")||
+    !item?.matches("ul>li[data-checklist]:not(.note-empty-list-item)")||!note.contains(item))return false;
+ item.dataset.checklist=item.dataset.checklist==="checked"?"unchecked":"checked";
+ note.dispatchEvent(new Event("input",{bubbles:true}));return true;
+}
+// The square lives in the gutter of the first text row, so clicking it
+// changes the task rather than selecting or modifying its words.
+function noteCheckboxHit(note,e){
+ if(!note.isContentEditable||window.plannerClipboard?.selecting)return null;
+ const h=e.target.closest?.("li,ul")||note;
+ if(!note.contains(h))return null;
+ const items=h.matches("li")?[h,...h.querySelectorAll("li[data-checklist]")]:[...h.querySelectorAll("li[data-checklist]")];
+ return items.reverse().find(item=>{
+  if(!item.matches("ul>li[data-checklist]:not(.note-empty-list-item)"))return false;
+  const r=item.getBoundingClientRect(),style=getComputedStyle(item),fs=parseFloat(style.fontSize)||16;
+  const lh=parseFloat(style.lineHeight)||fs*1.5;
+  return e.clientX>=r.left-Math.max(25,fs*1.65)&&e.clientX<r.left&&e.clientY>=r.top&&e.clientY<r.top+Math.min(lh,r.height);
+ })||null;
+}
+function wireNoteChecklist(note){
+ let gesture=null,splitTask=null;
+ note.addEventListener("pointerdown",e=>{
+  const item=e.isPrimary&&e.button===0?noteCheckboxHit(note,e):null;
+  gesture=item?{item,x:e.clientX,y:e.clientY}:null;
+  if(gesture&&e.pointerType==="mouse")e.preventDefault();
+ },true);
+ note.addEventListener("pointermove",e=>{
+  if(gesture&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8)gesture=null;
+ },{passive:true});
+ note.addEventListener("pointercancel",()=>{gesture=null;});
+ note.addEventListener("click",e=>{
+  const pressed=gesture;gesture=null;
+  if(pressed&&pressed.item===noteCheckboxHit(note,e)&&toggleNoteCheckbox(note,pressed.item)){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+ note.addEventListener("beforeinput",e=>{
+  splitTask=null;if(e.inputType!=="insertParagraph")return;
+  const selection=getSelection();
+  const item=noteListSelection(note,selection.rangeCount?selection.getRangeAt(0):null).items[0];
+  if(item?.hasAttribute("data-checklist"))splitTask=item;
+ },true);
+ note.addEventListener("input",e=>{
+  if(e.inputType==="insertParagraph"&&splitTask){
+   const selection=getSelection();
+   const item=noteListSelection(note,selection.rangeCount?selection.getRangeAt(0):null).items[0];
+   if(item?.parentElement?.tagName==="UL")item.dataset.checklist="unchecked";
+  }
+  splitTask=null;
+ },true);
+ note.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.isComposing)return;
+  const selection=getSelection();
+  const item=selection.isCollapsed?noteListSelection(note,selection.rangeCount?selection.getRangeAt(0):null).items[0]:null;
+  if(toggleNoteCheckbox(note,item)){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
 }
 function captureNoteRange(){
  if(!activeNote)return;
@@ -124,8 +246,11 @@ function captureNoteRange(){
  }
 }
 function refreshFormatButtons(){
+ const state=activeNote?noteListSelection(activeNote,noteRange):{items:[],plain:true};
+ const checks=!state.plain&&state.items.length>0&&state.items.every(item=>item.hasAttribute("data-checklist"));
  document.querySelectorAll("[data-format]").forEach(button=>{
-  let on=false;try{on=document.queryCommandState(button.dataset.format);}catch(_){}
+  const cmd=button.dataset.format;
+  let on=false;try{on=cmd==="insertChecklist"?checks:(cmd==="insertUnorderedList"&&checks)?false:document.queryCommandState(cmd);}catch(_){}
   button.setAttribute("aria-pressed",String(on));
  });
  const hasSelection=!!(activeNote&&noteRange&&!noteRange.collapsed&&activeNote.contains(noteRange.startContainer)&&activeNote.contains(noteRange.endContainer)&&noteRange.toString().length);
@@ -154,7 +279,7 @@ function formatNote(command,value=null,selectedOnly=false,savedRange=noteRange){
  let applied=false;
  try{
   document.execCommand("styleWithCSS",false,colorFormat);
-  applied=document.execCommand(command,false,value);
+  applied=noteListCommands.has(command)?formatNoteList(note,command):document.execCommand(command,false,value);
  }catch(_){}finally{if(colorFormat)try{document.execCommand("styleWithCSS",false,false);}catch(_){}}
  note.dispatchEvent(new Event("input",{bubbles:true}));captureNoteRange();refreshFormatButtons();
  return applied;
@@ -260,7 +385,7 @@ function render(){
   const content=document.createElement("div");content.className="day-content";content.dataset.day=i;
   const note=document.createElement("div");note.className="note";note.contentEditable="true";note.setAttribute("role","textbox");note.setAttribute("aria-multiline","true");note.setAttribute("aria-label",names[i]+" notes");note.dataset.placeholder=i===7?"Add your top priorities…":"To do list here…";if(typeof data.html==="string")note.innerHTML=safeNoteHTML(data.html);
   else if(data.text){data.text.split("\n").forEach(line=>{const block=document.createElement("div");if(line)block.textContent=line;else block.append(document.createElement("br"));note.append(block);});}
-  updateEmptyListMarkers(note);
+  updateEmptyListMarkers(note);wireNoteChecklist(note);
   note.addEventListener("input",()=>{updateEmptyListMarkers(note);data.text=note.innerText;data.html=safeNoteHTML(note.innerHTML);scheduleSave();captureNoteRange();});
   note.addEventListener("pointerdown",()=>{colorPickerRange=null;});
   note.addEventListener("focus",()=>selectNote(note));note.addEventListener("click",()=>selectNote(note));note.addEventListener("keyup",captureNoteRange);note.addEventListener("keydown",e=>handleNoteTab(e,note));content.append(note);
@@ -270,7 +395,7 @@ function render(){
   const footer=document.createElement("div");footer.className="card-footer";
   const add=document.createElement("button");add.textContent="+ Image";add.setAttribute("aria-label","Add image to "+names[i]);add.onclick=()=>{uploadTarget={week:active,day:i};$("image-file").click();};
   const task=document.createElement("button");task.textContent="+ Text";task.setAttribute("aria-label","Add text to "+names[i]);task.onclick=()=>{note.focus();const r=document.createRange();r.selectNodeContents(note);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r);selectNote(note);captureNoteRange();};
-  const drawing=document.createElement("button");drawing.textContent="+ Drawing";drawing.setAttribute("aria-label","Add drawing to "+names[i]);drawing.onclick=()=>openDrawingEditor(i);footer.append(task,add,drawing);card.append(head,content,footer,makeInkLayer(data,i));grid.append(card);
+  const drawing=document.createElement("button");drawing.textContent="+ Drawing";drawing.setAttribute("aria-label","Add drawing to "+names[i]);drawing.onclick=()=>openDrawingEditor(i);footer.append(task,add,drawing);card.append(head,content,footer,makeInkLayer(data,i));grid.append(card);updateEmptyListMarkers(note);
  });
  const layer=$("sticker-layer");layer.replaceChildren();
  const pictures=week().flatMap((data,day)=>data.images.map(img=>({img,day})));

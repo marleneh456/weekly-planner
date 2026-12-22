@@ -122,7 +122,15 @@ h1{font-size:32pt}
 
 /* Rich text tools and image angle control. */
 .note ul,.note ol{margin:.2em 0 .3em;padding-left:1.6em}
-.note li{padding-left:.1em;white-space:pre-wrap}
+.note li{padding-left:.1em;white-space:pre-wrap;--note-list-marker-color:currentColor}
+.note li::marker{color:var(--note-list-marker-color,currentColor)}
+/* Checkable native lists use the same editing, indentation and wrapping as
+   bullet lists. A generated square is not part of the editable task text. */
+.note ul>li[data-checklist="unchecked"]{list-style-type:"☐ " !important}
+.note ul>li[data-checklist="checked"]{list-style-type:"☑ " !important}
+.note ul>li[data-checklist]::marker{font-family:Arial,Helvetica,sans-serif;font-weight:400;font-style:normal}
+.note ul>li[data-checklist].note-empty-list-item{list-style-type:none!important}
+
 /* Blank list rows still occupy a normal line, but show no marker and do not
    advance the automatic numbering of the next nonempty item. */
 .note li.note-empty-list-item{list-style-type:none!important;counter-increment:list-item 0}
